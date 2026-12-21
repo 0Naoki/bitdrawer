@@ -1,0 +1,72 @@
+# CodeQL によるコードとワークフローの脆弱性スキャン（公開リポジトリは無料）
+# 結果はリポジトリの Security → Code scanning に表示される
+#
+# private リポジトリでは Code scanning が使えず必ず失敗するため、公開リポジトリのときだけ実行する。
+# github コンテキストには公開状態がなく、github.event.repository もイベント（schedule など）によっては
+# 含まれないため、最初のジョブで API から公開状態を調べる。
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '23 3 * * 1' # 毎週月曜 12:23 JST
+
+permissions: {}
+
+jobs:
+  visibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      private: ${{ steps.check.outputs.private }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          private=$(gh api "repos/$REPO" --jq .private)
+          case "$private" in
+            true|false) ;;
+            *) echo "公開状態を取得できません" >&2; exit 1 ;;
+          esac
+          echo "private=$private" >> "$GITHUB_OUTPUT"
+
+  analyze:
+    needs: visibility
+    # private のときだけスキップする。取得失敗時はジョブを失敗させ、成功扱いのスキップにしない。
+    if: always() && (needs.visibility.result != 'success' || needs.visibility.outputs.private != 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, actions]
+    steps:
+      - name: 公開状態を取得できたことを確認する
+        if: needs.visibility.result != 'success' || needs.visibility.outputs.private != 'false'
+        run: |
+          echo "公開状態を取得できないため、CodeQL を実行できません" >&2
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ matrix.language }}
