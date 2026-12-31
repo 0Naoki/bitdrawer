@@ -117,7 +117,6 @@ describe('parseNetwork6 と subnetInfo6', () => {
     const s = subnetInfo6(a, prefix);
     expect(formatIpv6(s.network)).toBe('2001:db8:1:2::');
     expect(formatIpv6(s.last)).toBe('2001:db8:1:2:ffff:ffff:ffff:ffff');
-    expect(s.total).toBe(1n << 64n);
     expect(s.usable).toBe(1n << 64n);
   });
 

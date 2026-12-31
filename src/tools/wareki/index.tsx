@@ -55,7 +55,7 @@ export default function WarekiTool() {
               placeholder="2026-10-26"
               aria-label="西暦の日付"
             />
-            <button type="button" className="btn btn-ghost" onClick={() => setSeireki(formatYmd(today))}>
+            <button type="button" className="btn btn-ghost" onClick={() => setSeireki(todayText)}>
               今日
             </button>
           </div>
@@ -105,7 +105,7 @@ export default function WarekiTool() {
           </label>
           <label className="field">
             <span className="field-label">基準日（空欄なら今日）</span>
-            <input className="input mono" value={baseDate} onChange={(e) => setBaseDate(e.target.value)} placeholder={formatYmd(today)} />
+            <input className="input mono" value={baseDate} onChange={(e) => setBaseDate(e.target.value)} placeholder={todayText} />
           </label>
           {age && !age.ok && <ErrorText message={age.error} />}
           {age?.ok && (

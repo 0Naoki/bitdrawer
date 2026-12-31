@@ -10,6 +10,7 @@ export type JsonNode =
   | { kind: 'scalar'; raw: string };
 
 export class JsonSyntaxError extends Error {
+  override name = 'JsonSyntaxError';
   readonly pos: number;
   constructor(message: string, pos: number) {
     super(message);

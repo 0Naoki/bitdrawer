@@ -35,7 +35,7 @@ export type CountResult = {
   issueTotals: IssueTotals;
 };
 
-const segmenter = typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter('ja', { granularity: 'grapheme' }) : null;
+const segmenter = 'Segmenter' in Intl ? new Intl.Segmenter('ja', { granularity: 'grapheme' }) : null;
 
 function countGraphemes(text: string): number {
   if (!segmenter) return Array.from(text).length;

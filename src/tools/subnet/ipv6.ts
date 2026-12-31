@@ -102,7 +102,6 @@ export type SubnetInfo6 = {
   network: bigint;
   last: bigint;
   prefix: number;
-  total: bigint;
   usable: bigint;
   first: bigint | null;
   lastUsable: bigint | null;
@@ -142,7 +141,6 @@ export function subnetInfo6(ip: bigint, prefix: number, cloud = false): SubnetIn
     network,
     last,
     prefix,
-    total,
     usable: first === null || lastUsable === null ? 0n : lastUsable - first + 1n,
     first,
     lastUsable,

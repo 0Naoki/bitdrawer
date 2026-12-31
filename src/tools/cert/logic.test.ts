@@ -141,7 +141,7 @@ describe('parseCertificate（openssl x509 -text と照合）', () => {
     expect(c.subject.text).toBe('C=JP, O=テスト株式会社, CN=www.example.test');
     expect(c.notBefore.toISOString()).toBe('2026-10-31T15:59:10.000Z');
     expect(c.notAfter.toISOString()).toBe('2027-12-02T15:59:10.000Z');
-    expect(c.publicKey).toEqual({ algorithm: 'ECDSA', bits: 256, detail: 'ECDSA P-256（256ビット）' });
+    expect(c.publicKey).toBe('ECDSA P-256（256ビット）');
     expect(c.san).toEqual([
       { type: 'DNS', value: 'www.example.test' },
       { type: 'DNS', value: '*.example.test' },
@@ -165,7 +165,7 @@ describe('parseCertificate（openssl x509 -text と照合）', () => {
   it('ルート CA（RSA 2048ビット、自己署名）', () => {
     const c = cert(ROOT_CA);
     expect(c.serial).toBe('57:84:8A:3B:DB:D6:05:3C:C0:2E:41:30:FE:5B:1D:A1:DF:35:6C:8A');
-    expect(c.publicKey.detail).toBe('RSA 2048ビット（公開指数 65537）');
+    expect(c.publicKey).toBe('RSA 2048ビット（公開指数 65537）');
     expect(c.ca).toBe(true);
     expect(c.keyUsage).toEqual(['証明書の署名（keyCertSign）', 'CRL の署名（cRLSign）']);
     expect(c.selfIssued).toBe(true);
@@ -175,7 +175,7 @@ describe('parseCertificate（openssl x509 -text と照合）', () => {
   it('2050年以降の日時（GeneralizedTime）と Ed25519', () => {
     const c = cert(ED25519);
     expect(c.notAfter.toISOString()).toBe('2056-12-12T15:59:11.000Z');
-    expect(c.publicKey.algorithm).toBe('Ed25519');
+    expect(c.publicKey).toBe('Ed25519');
     expect(c.signatureAlgorithm).toBe('Ed25519');
     expect(c.subject.text).toBe('CN=Long Lived Ed25519');
   });
@@ -201,7 +201,7 @@ describe('parseCsr', () => {
     const csr = parseItem(readPem(LEAF_CSR)[0]!) as Csr;
     expect(csr.kind).toBe('csr');
     expect(csr.subject.text).toBe('C=JP, O=テスト株式会社, CN=www.example.test');
-    expect(csr.publicKey.detail).toBe('ECDSA P-256（256ビット）');
+    expect(csr.publicKey).toBe('ECDSA P-256（256ビット）');
     expect(csr.signatureAlgorithm).toBe('ECDSA + SHA-256');
     expect(csr.san.map((g) => g.value)).toEqual(['www.example.test', '*.example.test', '192.0.2.10', '2001:db8::1', 'admin@example.test']);
   });

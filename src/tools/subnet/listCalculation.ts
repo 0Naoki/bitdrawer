@@ -1,7 +1,8 @@
 import { errorMessage } from '../../lib/errors';
 import { detailPreview, limitMessage } from '../../lib/text/textPreview';
-import { aggregate, formatIpv4, parseCidrList, parseNetwork, splitNetworkOutput, subnetInfo } from './ipv4';
+import { aggregate, parseCidrList, parseNetwork, splitNetworkOutput, subnetInfo } from './ipv4';
 import { allocateVlsm, parseHostRequests } from './vlsm';
+import { cidr } from './format';
 import { findOverlaps, MAX_LIST_MESSAGES, MAX_OVERLAPS, MAX_ROWS, type ListError } from './ranges';
 import { aggregate6, parseCidrList6, parseNetwork6, splitNetworkOutput6, subnetInfo6 } from './ipv6';
 import { isIpv6Text } from './addressRange';
@@ -52,7 +53,7 @@ export function calculateVlsm(text: string, network: number, prefix: number, clo
   const lines: string[] = [];
   let outputLength = 0;
   for (const allocation of allocations) {
-    const line = `${formatIpv4(allocation.network)}/${allocation.prefix} ${allocation.name}`;
+    const line = `${cidr(allocation.network, allocation.prefix)} ${allocation.name}`;
     outputLength += line.length + (lines.length === 0 ? 0 : 1);
     if (outputLength > MAX_VLSM_OUTPUT) {
       throw new Error('割り当て結果が大きすぎます。入力を分割してください。');

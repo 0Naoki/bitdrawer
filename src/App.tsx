@@ -90,7 +90,7 @@ export function App() {
         </Routes>
       </main>
 
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
       {/** エラーと判定の結果を、入力が止まってから読み上げる（src/components/LiveAnnouncer.tsx） */}
       <LiveRegion />
     </div>

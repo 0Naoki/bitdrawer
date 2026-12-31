@@ -21,5 +21,5 @@ export function countInputPreviewLimit(text: string): number {
   }
   return COUNT_INPUT_PREVIEW;
 }
-/** コードポイントなどの詳細は100種類のまま、文字の形だけを通常は先頭分に限る。 */
+/** コードポイントなどの詳細は MAX_LISTED 種類のまま、文字の形だけを通常は先頭分に限る。 */
 export const ISSUE_GLYPH_PREVIEW = 5;

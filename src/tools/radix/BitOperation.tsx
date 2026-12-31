@@ -8,6 +8,7 @@ import { attempt } from '../../lib/errors';
 import {
   bitOp,
   formatInteger,
+  isShift,
   OP_LABELS,
   parseInteger,
   toSigned,
@@ -15,8 +16,6 @@ import {
   type BitOp,
   type Width,
 } from './logic';
-
-const isShift = (op: BitOp) => op === 'shl' || op === 'shr' || op === 'ushr';
 
 const OPS = (Object.keys(OP_LABELS) as BitOp[]).map((op) => ({ value: op, label: OP_LABELS[op] }));
 
@@ -52,7 +51,6 @@ export function BitOperation({ a, width, onUseResult }: { a: bigint | null; widt
               className="input mono input-num-wide"
               value={bText}
               onChange={(e) => setBText(e.target.value)}
-              spellCheck={false}
               autoComplete="off"
               placeholder={isShift(op) ? '1' : '0xFF / 0b1010 / 255'}
             />

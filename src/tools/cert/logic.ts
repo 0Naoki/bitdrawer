@@ -43,9 +43,6 @@ const SIGNATURE_ALGORITHMS: Record<string, string> = {
   '1.3.101.113': 'Ed448',
 };
 
-/** 公開鍵のアルゴリズム名・鍵長（不明なら null）・画面に表示する説明 */
-export type PublicKeyInfo = { algorithm: string; bits: number | null; detail: string };
-
 function bitLength(v: Uint8Array): number {
   let i = 0;
   while (i < v.length && v[i] === 0) i++;
@@ -54,7 +51,8 @@ function bitLength(v: Uint8Array): number {
   return (v.length - i - 1) * 8 + (32 - Math.clz32(first));
 }
 
-function readPublicKey(spki: Node): PublicKeyInfo {
+/** 公開鍵の、画面に表示する説明（アルゴリズム名・鍵長など） */
+function readPublicKey(spki: Node): string {
   const alg = assertTag(spki.children[0], TAG.SEQUENCE, '公開鍵のアルゴリズム');
   const oid = readOid(assertTag(alg.children[0], TAG.OID, '公開鍵のアルゴリズム'));
   const key = readBitString(assertTag(spki.children[1], TAG.BIT_STRING, '公開鍵'));
@@ -63,28 +61,25 @@ function readPublicKey(spki: Node): PublicKeyInfo {
       const rsa = parseDer(key.bytes);
       const modulus = valueOf(assertTag(rsa.children[0], TAG.INTEGER, 'RSA の公開鍵'));
       const exponent = readInteger(assertTag(rsa.children[1], TAG.INTEGER, 'RSA の公開鍵'), MAX_EXPONENT_BYTES);
-      const bits = bitLength(modulus);
-      return { algorithm: 'RSA', bits, detail: `RSA ${bits}ビット（公開指数 ${exponent}）` };
+      return `RSA ${bitLength(modulus)}ビット（公開指数 ${exponent}）`;
     }
     case '1.2.840.10045.2.1': {
       const param = alg.children[1];
       const curveOid = isUniversal(param, TAG.OID) ? readOid(param) : '';
       const curve = curveInfo(curveOid);
-      return curve
-        ? { algorithm: 'ECDSA', bits: curve.bits, detail: `ECDSA ${curve.name}（${curve.bits}ビット）` }
-        : { algorithm: 'ECDSA', bits: null, detail: `ECDSA（曲線 ${curveOid || '不明'}）` };
+      return curve ? `ECDSA ${curve.name}（${curve.bits}ビット）` : `ECDSA（曲線 ${curveOid || '不明'}）`;
     }
     case '1.3.101.112':
-      return { algorithm: 'Ed25519', bits: 256, detail: 'Ed25519' };
+      return 'Ed25519';
     case '1.3.101.113':
-      return { algorithm: 'Ed448', bits: 456, detail: 'Ed448' };
+      return 'Ed448';
     case '1.2.840.10040.4.1': {
       const p = alg.children[1]?.children[0];
       const bits = isUniversal(p, TAG.INTEGER) ? bitLength(valueOf(p)) : null;
-      return { algorithm: 'DSA', bits, detail: `DSA${bits ? ` ${bits}ビット` : ''}（非推奨）` };
+      return `DSA${bits ? ` ${bits}ビット` : ''}（非推奨）`;
     }
     default:
-      return { algorithm: oid, bits: null, detail: `不明なアルゴリズム（${oid}）` };
+      return `不明なアルゴリズム（${oid}）`;
   }
 }
 
@@ -128,7 +123,7 @@ export type Certificate = {
   subject: ParsedName;
   notBefore: Date;
   notAfter: Date;
-  publicKey: PublicKeyInfo;
+  publicKey: string;
   /**
    * 自己発行（ルート証明書など）。発行者とサブジェクトが同じで、鍵識別子（AKI と SKI）が異ならないもの。
    * 署名を自分の鍵で検証できるか（自己署名か）は、この値では判定しない。
@@ -142,7 +137,7 @@ export type Csr = {
   der: Uint8Array;
   signed: Signed;
   subject: ParsedName;
-  publicKey: PublicKeyInfo;
+  publicKey: string;
   signatureAlgorithm: string;
   /** 表示しない属性（challengePassword などのパスワード） */
   hiddenAttributes: string[];

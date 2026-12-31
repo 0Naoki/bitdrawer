@@ -3,7 +3,7 @@
  * 要素は「タグ・長さ・値」の繰り返しで、構造型（SEQUENCE など）の値はさらに要素の並びになっている。
  * 不正な入力で範囲外を読んだり無限に再帰したりしないよう、長さと深さを必ず確かめる。
  */
-import { toHex } from '../bytes';
+import { bytesToBinaryString, toHex } from '../bytes';
 import { daysInMonth } from '../time/date';
 import { detailPreview } from '../text/textPreview';
 
@@ -52,7 +52,9 @@ const MAX_DEPTH = 64;
 const MAX_OID_BYTES = 128;
 const MAX_OID_COMPONENT_BYTES = 32;
 
-export class Asn1Error extends Error {}
+export class Asn1Error extends Error {
+  override name = 'Asn1Error';
+}
 
 /**
  * DER の指定範囲から1つの ASN.1 要素を読む。
@@ -203,13 +205,6 @@ export function readBitString(n: Node): { bytes: Uint8Array; unused: number } {
   return { bytes: v.subarray(1), unused };
 }
 
-/** 1バイト1文字として読む（引数の展開は大きな値で RangeError になるため、ループで組み立てる） */
-function latin1(v: Uint8Array): string {
-  let s = '';
-  for (const b of v) s += String.fromCharCode(b);
-  return s;
-}
-
 /**
  * 文字列の値を読む。欠けた文字の切り捨てや、不正なUTF-8の置換は行わない。
  * @throws `Asn1Error` UTF8String・BMPString・UniversalString の符号化が不正な場合。
@@ -245,7 +240,7 @@ export function readString(n: Node): string {
     }
     default:
       /** PrintableString・IA5String・VisibleString・T61String（実際には ASCII か Latin-1） */
-      return latin1(v);
+      return bytesToBinaryString(v);
   }
 }
 
@@ -255,7 +250,7 @@ export function readString(n: Node): string {
  * 小数部は切り捨てずに拒否する（証明書の GeneralizedTime では RFC 5280 4.1.2.5.2 により禁止）。
  */
 export function readTime(n: Node): Date {
-  const s = latin1(valueOf(n));
+  const s = bytesToBinaryString(valueOf(n));
   if (n.tag === TAG.GENERALIZED_TIME && s.includes('.')) {
     throw new Asn1Error(`日時「${detailPreview(s)}」：証明書の日時に小数部は使えません`);
   }

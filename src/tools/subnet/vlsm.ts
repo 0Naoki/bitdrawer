@@ -6,7 +6,7 @@ import { CLOUD_RESERVED } from './cloudPolicy';
 import { detailPreview } from '../../lib/text/textPreview';
 import { splitLines } from '../../lib/text/lines';
 import { formatNumber } from '../../lib/number';
-import { formatIpv4 } from './ipv4';
+import { cidr } from './format';
 import { messageList, type ListError } from './ranges';
 
 type HostRequest = { line: number; name: string; hosts: number };
@@ -67,7 +67,7 @@ export function allocateVlsm(network: number, prefix: number, requests: HostRequ
   for (const r of order) {
     const size = 2 ** (32 - r.prefix);
     if (r.prefix < prefix || next + size > end) {
-      throw new Error(`${formatIpv4(network)}/${prefix} に収まりません（「${detailPreview(r.name)}」の /${r.prefix} を割り当てられません）`);
+      throw new Error(`${cidr(network, prefix)} に収まりません（「${detailPreview(r.name)}」の /${r.prefix} を割り当てられません）`);
     }
     result.set(r.line, { ...r, network: next });
     next += size;

@@ -77,8 +77,7 @@ function receiveClearIfGenerationChanged(): void {
 
 /** このタブの sessionStorage だけを消す。失敗したら、同じ処理を再試行として渡す */
 function clearTabData(): void {
-  const clearTab = () => notifyResult(operations.clearTab(), clearTabData);
-  void withStorageLock(clearTab, clearTab).catch(() => notifyResult(false, clearTabData));
+  void withStorageLock(() => notifyResult(operations.clearTab(), clearTabData)).catch(() => notifyResult(false, clearTabData));
 }
 
 /** 現在のタブや別タブで始めた全消去の結果を受け取る。 */
@@ -122,7 +121,7 @@ export function clearAllData(): void {
   lifecycle.begin();
   void (async () => {
     const offline = await clearOfflineData();
-    await withStorageLock(() => clearAndNotify(offline), () => clearAndNotify(offline)).catch(() => finishClear({
+    await withStorageLock(() => clearAndNotify(offline)).catch(() => finishClear({
       local: 'unknown', session: false, recorded: false, offline,
     }));
   })();
@@ -158,7 +157,7 @@ function finishClear(state: FullClearState): void {
   notifyResult(done, () => {
     void (async () => {
       if (!state.offline) state.offline = await clearOfflineData();
-      await withStorageLock(() => retryOwnClear(state), () => retryOwnClear(state)).catch(() => finishClear(state));
+      await withStorageLock(() => retryOwnClear(state)).catch(() => finishClear(state));
     })();
   }, sharedPending, !state.offline);
 }

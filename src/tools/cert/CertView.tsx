@@ -144,7 +144,7 @@ export function CertView({ cert, certs }: { cert: Certificate; certs: Certificat
           <KvRow label="有効期間（開始）" value={formatJstLabeled(cert.notBefore)} copy={false} />
           <KvRow label="有効期間（終了）" value={formatJstLabeled(cert.notAfter)} copy={false} />
           <SanRow cert={cert} />
-          <KvRow label="公開鍵" value={cert.publicKey.detail} copy={false} />
+          <KvRow label="公開鍵" value={cert.publicKey} copy={false} />
           <KvRow label="署名アルゴリズム" value={cert.signatureAlgorithm} copy={false} />
           <VerificationRow v={verification} />
           {cert.keyUsage.length > 0 && <KvRow label="鍵の用途" value={cert.keyUsage.join('、')} copy={false} />}
@@ -170,7 +170,7 @@ export function CsrView({ csr }: { csr: Csr }) {
         <tbody>
           <KvRow label="サブジェクト" value={csr.subject.text} copy={false} />
           <SanRow cert={csr} />
-          <KvRow label="公開鍵" value={csr.publicKey.detail} copy={false} />
+          <KvRow label="公開鍵" value={csr.publicKey} copy={false} />
           <KvRow label="署名アルゴリズム" value={csr.signatureAlgorithm} copy={false} />
           <VerificationRow v={verification} />
           {attributes.shown.map((a, i) => (

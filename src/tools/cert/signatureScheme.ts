@@ -30,9 +30,13 @@ export type Scheme =
   | { kind: 'ecdsa'; hash: WebCryptoHash }
   | { kind: 'ed25519' };
 
-export class Unsupported extends Error {}
+export class Unsupported extends Error {
+  override name = 'Unsupported';
+}
 /** 署名アルゴリズムのパラメーターが規格に合わない（OpenSSL も拒否する）。署名は正しくないとする */
-export class InvalidParams extends Error {}
+export class InvalidParams extends Error {
+  override name = 'InvalidParams';
+}
 
 const MGF1 = '1.2.840.113549.1.1.8';
 

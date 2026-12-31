@@ -80,7 +80,7 @@ export function messageList() {
 }
 
 /** 一覧の1行の CIDR */
-type RangeBlock<A extends number | bigint> = { line: number; text: string; label: string; start: A; end: A; prefix: number };
+type RangeBlock<A extends number | bigint> = { line: number; text: string; label: string; start: A; end: A };
 
 const compare = (a: number | bigint, b: number | bigint) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -208,7 +208,7 @@ export function parseCidrListIn<A extends number | bigint>(f: Family<A>, text: s
       const { ip, prefix, first, last } = parsed;
       const normalized = `${f.format(first)}/${prefix}`;
       if (first !== ip) warnings.add(line, () => f.notAlignedWarning(cidr, normalized));
-      blocks.push({ line, text: normalized, label: rest.join(' '), start: first, end: last, prefix });
+      blocks.push({ line, text: normalized, label: rest.join(' '), start: first, end: last });
     } catch (e) {
       /** 読み取りの誤りは上で例外を作らずに扱う。ここに来るのは想定していない例外だけ */
       errors.add(line, () => errorMessage(e));

@@ -24,7 +24,7 @@ import { pruneStaleKeys } from './preferences';
  */
 export { INPUT_TOOLS, type InputKey } from './inputCatalog';
 export { isClearingData, subscribeClearData, clearAllData } from './clear';
-export { getInputSaveFailures, hasInputSaveFailure, setInputSaveFailure, subscribeInputSaveFailures, type InputSaveFailure } from './inputSaveFailures';
+export { getInputSaveFailures, hasInputSaveFailure, setInputSaveFailure, subscribeInputSaveFailures } from './inputSaveFailures';
 /** 通常の保存はロックを取らない。表示設定は利用者が変えたキーだけに書く。 */
 export { pruneInvalidSetting, readStoredSetting, storedSettingUpdateBase, settingStorageKey, settingValueFromEvent, writeStoredSetting } from './preferences';
 

@@ -15,13 +15,13 @@ const isChunkLoadError = (e: Error) =>
  * React はクラスコンポーネントでしか描画中の例外を受け止められない。
  */
 export class ErrorBoundary extends Component<Props, State> {
-  state: State = { error: null };
+  override state: State = { error: null };
 
   static getDerivedStateFromError(error: Error): State {
     return { error };
   }
 
-  render() {
+  override render() {
     const { error } = this.state;
     if (!error) return this.props.children;
     return (

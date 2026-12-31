@@ -1,5 +1,6 @@
 import { formatNumber } from '../../lib/number';
 import { detailPreview } from '../../lib/text/textPreview';
+
 /**
  * unix：crontab・GitHub Actions の5項目。日曜は 0 または 7。
  * kubernetes：CronJob の5項目。日曜は 0、単一値からの間隔指定も受け付ける。
@@ -63,6 +64,7 @@ const MACRO_NAMES = Object.keys(MACROS).map((name) => name.toLowerCase()).join('
 
 /** 入力の上限。カンマで大量に並べた式で、入力のたびの計算が重くならないように */
 export const MAX_INPUT = 1000;
+
 type Item = { start: number; end: number; step: number; star: boolean };
 
 /** L・W・# を使う指定。Quartz と EventBridge の日と曜日にだけ書ける */

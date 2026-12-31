@@ -26,18 +26,18 @@ describe('withStorageLock', () => {
 
   it('ロックの中の処理の結果を返す', async () => {
     stubLocks();
-    await expect(withStorageLock(() => 42, () => 0)).resolves.toBe(42);
+    await expect(withStorageLock(() => 42)).resolves.toBe(42);
   });
 
   it('ロックの中の例外は、ロックの外で投げ直し、ロックのコールバックからは投げない', async () => {
     const reported = stubLocks();
     const quota = new DOMException('容量超過', 'QuotaExceededError');
-    await expect(withStorageLock(() => { throw quota; }, () => 0)).rejects.toBe(quota);
+    await expect(withStorageLock(() => { throw quota; })).rejects.toBe(quota);
     expect(reported).toEqual([]);
   });
 
-  it('ロックが使えなければ、代わりの処理を実行する', async () => {
+  it('ロックが使えなければ、ロックを取らずに処理を実行する', async () => {
     vi.stubGlobal('navigator', {});
-    await expect(withStorageLock(() => 1, () => 2)).resolves.toBe(2);
+    await expect(withStorageLock(() => 42)).resolves.toBe(42);
   });
 });
