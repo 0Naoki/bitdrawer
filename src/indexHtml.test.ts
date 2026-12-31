@@ -1,11 +1,11 @@
-import { PUBLIC_APP_URL } from '../csp.config';
 /**
- * index.html の、公開先を示す指定（canonical・OGP）の検査。
+ * index.html の、公開先を示す指定（canonical・OGP）と、アプリ全体にかかる指定の検査。
  *
  * @remarks
  * 正式な公開先は SECURITY.md の「正式な公開先」にある。公開先を移したときに、index.html だけが古い URL のまま残らないようにする。
  */
 import { expect, it } from 'vitest';
+import { PUBLIC_APP_URL } from '../csp.config';
 import { toolCatalog } from './toolCatalog';
 
 const raw = (glob: Record<string, string>) => Object.values(glob)[0] ?? '';
@@ -29,6 +29,9 @@ it('共有のカードに、題名・説明・言語を示す（外部の画像�
   expect(html).not.toContain('og:image');
 });
 
+it('入力欄のスペルチェックを、アプリ全体で止める（入力した文字を外部のサービスへ送らせない）', () => {
+  expect(html).toMatch(/<html\b[^>]*\sspellcheck="false"/);
+});
 
 it('マニフェストとホーム画面用アイコンを相対URLで読み、公開先の定数も一致する', () => {
   expect(html).toContain('<link rel="manifest" href="./manifest.webmanifest" />');

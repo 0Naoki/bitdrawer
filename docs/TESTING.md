@@ -62,7 +62,7 @@ npm run e2e:run -- e2e/storage.spec.ts --project=webkit --workers=2
 | `src/styles.contrast.test.ts` | 色の変数（`src/styles/theme.css`・`theme-status.css`）の主な「文字と背景」の組み合わせが、ライト・ダークとも 4.5:1 以上であること。色を変数で書いていること | 色の変数を直す。新しい組み合わせはテストの `PAIRS` に足す |
 | `src/csp.test.ts` | CSP の指定の一覧が、期待した値と完全に一致すること（許可を足すと失敗する） | `csp.config.ts` を直す。緩めるときは理由を書き、期待値も直す |
 | `src/registry.test.ts` | ツールの一覧（`src/toolCatalog.ts`）と `src/tools/` のフォルダ・不具合報告のテンプレートが対応し、ツール ID が保存キーと重ならないこと | ツールの一覧・フォルダ・テンプレートをそろえる |
-| `src/indexHtml.test.ts` | `index.html` の公開先の指定（canonical・OGP）が、[SECURITY.md](../SECURITY.md) の「正式な公開先」と一致し、説明のツールの数が一覧と一致すること | `index.html` を直す |
+| `src/indexHtml.test.ts` | `index.html` の公開先の指定（canonical・OGP）が、[SECURITY.md](../SECURITY.md) の「正式な公開先」と一致し、説明のツールの数が一覧と一致すること。入力欄のスペルチェックをアプリ全体で止め、マニフェストとホーム画面用アイコンを相対 URL で読み込むこと | `index.html` を直す |
 | `src/buildInfo.test.ts` | 画面の版に `package.json` の version とビルドしたコミットを埋め込み、不具合報告のテンプレートに版の欄があること | `vite.config.ts` の版の埋め込みか、テンプレートを直す |
 | `src/startScript.test.ts` | 起動スクリプト（`start.ps1`）が、`package.json`・`.nvmrc`・CI・文書と同じ Node の版と準備のコマンドを使うこと（Windows でしか動かないため、実行せずに確かめる） | `start.ps1` か、食い違った側を直す |
 
