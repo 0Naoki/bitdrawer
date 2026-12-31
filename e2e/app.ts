@@ -9,6 +9,12 @@ export async function settleRendering(page: Page): Promise<void> {
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
 
+/**
+ * 入力欄の「サンプル」のボタン。文字数・バイト数の「不可視文字のサンプル」のように、前に説明が付くものも含む。
+ * 全ツールを順に調べる検査で、名前の違うツールだけサンプル後の表示が漏れないよう、名前の終わりで探す（「サンプルの秘密鍵を入れる」は含まない）
+ */
+export const sampleButton = (page: Page) => page.locator('main').getByRole('button', { name: /サンプル$/ });
+
 /** SPでは検索・ツール一覧・保存設定を先にメニューから開く。 */
 export async function openNavigation(page: Page) {
   /** 描画の前に isVisible を確かめると、SPでもメニューを開かずに進んでしまう */

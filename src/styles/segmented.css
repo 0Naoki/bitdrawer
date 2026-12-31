@@ -7,13 +7,13 @@
   max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
 }
 
 .seg {
   white-space: nowrap;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--font-sm);
   padding: 5px 12px;
   border: none;
   background: var(--surface);
@@ -28,4 +28,21 @@
 .seg.active {
   background: var(--accent);
   color: var(--on-accent);
+}
+
+/* 横にスクロールする枠（.segmented）が外側の枠を切り取るため、内側に出す */
+.seg:focus-visible {
+  outline-offset: -2px;
+}
+
+/* 選択中は背景がアクセント色なので、文字の色で出す */
+.seg.active:focus-visible {
+  outline-color: var(--on-accent);
+  outline-offset: -4px;
+}
+
+@media (max-width: 760px) {
+  .seg {
+    min-height: 44px;
+  }
 }

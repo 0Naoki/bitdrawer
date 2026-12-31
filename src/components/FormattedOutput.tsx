@@ -1,20 +1,4 @@
-import { CopyButton } from './CopyButton';
-import { downloadText } from '../lib/file';
 import { TEXT_PREVIEW_LIMIT, TEXT_PREVIEW_LIMIT_LABEL, textPreview } from '../lib/text/textPreview';
-
-/** 大きな結果の表示だけを制限し、コピーと保存には全文を渡す。 */
-export function FormattedOutput({ text, filename, mime }: { text: string; filename: string; mime: string }) {
-  return (
-    <>
-      <div className="pane-head">
-        出力
-        <CopyButton text={text} />
-        <button type="button" className="btn btn-ghost" disabled={!text} onClick={() => downloadText(filename, text, mime)}>全文を保存</button>
-      </div>
-      <TextOutputPreview label="出力" text={text} canSave wrap="off" />
-    </>
-  );
-}
 
 /**
  * 長い出力の表示だけを先頭までに切り詰め、切り詰めたときは出力の前に案内を出す。呼び出し側のコピー・保存は元の text を使う。
@@ -42,7 +26,7 @@ export function TextOutputPreview({ label, text, canSave = false, wrap, as = 'te
       {as === 'pre' ? (
         <pre className={className ?? 'code code-pre'} aria-label={label} role="region" tabIndex={0}>{shown}</pre>
       ) : (
-        <textarea aria-label={label} className={className ?? 'code'} readOnly spellCheck={false} wrap={wrap} value={shown} />
+        <textarea aria-label={label} className={className ?? 'code'} readOnly wrap={wrap} value={shown} />
       )}
     </>
   );

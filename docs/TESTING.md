@@ -59,7 +59,8 @@ npm run e2e:run -- e2e/storage.spec.ts --project=webkit --workers=2
 | `src/styles.classes.test.ts` | CSS のクラスが、使う画面の範囲に合ったファイルにあること（ツール別の CSS のクラスをほかの画面で使わない。部品の層の CSS に1つの画面だけのクラスを置かない。ツール別の CSS のファイル名がツールのフォルダ名と同じ。どの画面・部品も使わないクラスを残さない）。`src/styles/` のどのファイルも入口（`src/styles.css`）で1回だけ、見出しの番号に合った層（`layer(...)`）に入れて読み込むこと（読み込み忘れたファイルの規則は本番でまったく効かず、層に入れない規則はどの層よりも優先されるため）。クラスと画面の対応の読み方は `src/cssClasses.testing.ts` | クラスを、使う画面の範囲に合った CSS に移す（例外は、理由を書いてテストの `ALLOWED` に足す）。読み込みは `src/styles.css` の該当する層に足す |
 | `src/scripts.test.ts` | スクリプト（`scripts/*.mjs`）の構文・import・ファイルのパスを確認する。Nodeテスト内の一時ファイルのパスは、実在するソースとして検査しない | スクリプトの import・パスを直す |
 | `src/documentLimits.test.ts` | [USAGE.md](USAGE.md) の上限・表示量・打ち切りが実装の定数と一致し、クラウドの参照元と確認日が載っていること | USAGE の制約を、実装の定数と照合して直す |
-| `src/styles.contrast.test.ts` | 色の変数（`src/styles/theme.css`・`theme-status.css`）の主な「文字と背景」の組み合わせが、ライト・ダークとも 4.5:1 以上であること。色を変数で書いていること | 色の変数を直す。新しい組み合わせはテストの `PAIRS` に足す |
+| `src/styles.contrast.test.ts` | 色の変数（`src/styles/theme.css`・`theme-status.css`）の主な「文字と背景」の組み合わせが、ライト・ダークとも 4.5:1 以上であること。入力欄の枠線とフォーカスの枠が、背景と 3:1 以上であること。色を変数で書いていること | 色の変数を直す。新しい組み合わせはテストの `PAIRS`（線は `NON_TEXT_PAIRS`）に足す |
+| `src/styles.scale.test.ts` | 文字の大きさと角の丸みを、`src/styles/theme.css` の段階の変数だけで書いていること | 段階の変数に直す（役割は [ARCHITECTURE.md の「文字の大きさと角の丸み」](ARCHITECTURE.md#文字の大きさと角の丸み)） |
 | `src/csp.test.ts` | CSP の指定の一覧が、期待した値と完全に一致すること（許可を足すと失敗する） | `csp.config.ts` を直す。緩めるときは理由を書き、期待値も直す |
 | `src/registry.test.ts` | ツールの一覧（`src/toolCatalog.ts`）と `src/tools/` のフォルダ・不具合報告のテンプレートが対応し、ツール ID が保存キーと重ならないこと | ツールの一覧・フォルダ・テンプレートをそろえる |
 | `src/indexHtml.test.ts` | `index.html` の公開先の指定（canonical・OGP）が、[SECURITY.md](../SECURITY.md) の「正式な公開先」と一致し、説明のツールの数が一覧と一致すること。入力欄のスペルチェックをアプリ全体で止め、マニフェストとホーム画面用アイコンを相対 URL で読み込むこと | `index.html` を直す |
@@ -151,6 +152,8 @@ IDは説明文を変えても維持してください。テストを移すとき
 | ナビゲーション <!-- regression:R004 --> | `e2e/navigation.spec.ts` |
 | スマートフォンのメニュー <!-- regression:R005 --> | `e2e/mobile-navigation.spec.ts` |
 | アクセシビリティ（WCAG 2.1 AA）<!-- regression:R059 --> | `e2e/a11y.spec.ts` |
+| 画面の配置（欄の上端・見出しの操作の位置・サイドバー・スマートフォンの表） <!-- regression:R063 --> | `e2e/layout.spec.ts` |
+| 操作する部品と文字の大きさ（押せる範囲・入力欄の文字・文字の段階・フォーカスの枠） <!-- regression:R064 --> | `e2e/layout.spec.ts` |
 
 ### 保存
 

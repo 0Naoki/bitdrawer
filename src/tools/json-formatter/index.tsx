@@ -10,7 +10,8 @@ import { Pane } from '../../components/Pane';
 import { MAX_CALCULATION_INPUT } from '../../lib/worker/calculationLimits';
 import { Notice } from '../../components/Notice';
 import { CalculationStatus } from '../../components/CalculationStatus';
-import { FormattedOutput } from '../../components/FormattedOutput';
+import { CopyButton } from '../../components/CopyButton';
+import { TextOutputPreview } from '../../components/FormattedOutput';
 import { LargeTextInput } from '../../components/LargeTextInput';
 import { ToolShell } from '../../components/ToolShell';
 import { useInput } from '../../hooks/useInput';
@@ -22,7 +23,9 @@ import type { JsonIndent } from './logic';
 import { ErrorBox } from '../../components/ErrorMessage';
 import { Check } from '../../components/Check';
 import { Segmented } from '../../components/Segmented';
+import { InputActions } from '../../components/InputActions';
 import { attempt } from '../../lib/errors';
+import { downloadText } from '../../lib/file';
 import { parseJsonTree } from '../../lib/jsonTree';
 import { formatNumber } from '../../lib/number';
 import { MAX_TREE_INPUT } from './tree';
@@ -58,6 +61,10 @@ export default function JsonFormatter() {
     if (view !== 'tree' || treeTooLarge || !input.trim()) return null;
     return attempt(() => ({ root: parseJsonTree(input, null).root }));
   }, [view, treeTooLarge, input]);
+  const treeRoot = view === 'tree' && result?.ok && tree?.ok ? tree.root : null;
+  const output = result?.ok ? result.output : '';
+  /** テキストの出力欄を出しているか（ツリーと構文エラーの表示では、全文のコピー・保存を出さない） */
+  const showText = treeRoot === null && (!result || result.ok);
 
   return (
     <ToolShell
@@ -89,27 +96,27 @@ export default function JsonFormatter() {
             { value: 'tree', label: 'ツリー' },
           ]}
         />
-        <button type="button" className="btn btn-ghost" onClick={() => replaceInput(SAMPLE)}>
-          サンプル
-        </button>
-        <button type="button" className="btn btn-ghost" onClick={() => replaceInput('')}>
-          クリア
-        </button>
+        <InputActions onSample={() => replaceInput(SAMPLE)} onClear={() => replaceInput('')} />
       </div>
 
       <CalculationStatus {...calculation} />
       <div className="split">
-        <Pane title="入力">
-          <LargeTextInput
-            label="入力"
-            value={input}
-            onChange={setInput}
-            resetKey={inputRevision}
-            limit={MAX_CALCULATION_INPUT}
-            placeholder='{"key": "value"}'
-          />
-        </Pane>
-        <Pane>
+        <LargeTextInput
+          title="入力"
+          label="入力"
+          value={input}
+          onChange={setInput}
+          resetKey={inputRevision}
+          limit={MAX_CALCULATION_INPUT}
+          placeholder='{"key": "value"}'
+        />
+        <Pane
+          title="出力"
+          actions={showText && <>
+            <button type="button" className="btn btn-ghost" disabled={!output} onClick={() => downloadText('formatted.json', output, 'application/json')}>全文を保存</button>
+            <CopyButton text={output} />
+          </>}
+        >
           {result?.ok ? (
             <>
               {view === 'tree' && treeTooLarge && (
@@ -117,11 +124,7 @@ export default function JsonFormatter() {
                   ツリーは {formatNumber(MAX_TREE_INPUT)} 単位までの入力で表示します。整形した結果をテキストで表示しています。
                 </Notice>
               )}
-              {view === 'tree' && tree?.ok ? (
-                <TreeView root={tree.root} sortKeys={sortKeys} />
-              ) : (
-                <FormattedOutput text={result.output} filename="formatted.json" mime="application/json" />
-              )}
+              {treeRoot ? <TreeView root={treeRoot} sortKeys={sortKeys} /> : <TextOutputPreview label="出力" text={output} canSave wrap="off" />}
               {/** 同じ行に同じキーが3回以上あると同じ文言が並ぶため、key に番号を含める */}
               {result.warnings.map((w, i) => (
                 <Notice key={`${i}:${w}`} tone="warn" message={w} />
@@ -134,7 +137,7 @@ export default function JsonFormatter() {
               message={result.error}
               code
             />
-          ) : <FormattedOutput text="" filename="formatted.json" mime="application/json" />}
+          ) : <TextOutputPreview label="出力" text="" canSave wrap="off" />}
         </Pane>
       </div>
     </ToolShell>

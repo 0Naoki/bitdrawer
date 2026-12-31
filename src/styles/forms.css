@@ -12,6 +12,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  min-height: 24px;
 }
 
 select,
@@ -19,8 +20,8 @@ select,
   font: inherit;
   color: var(--text);
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
   padding: 5px 8px;
 }
 
@@ -32,9 +33,11 @@ select,
 .btn {
   white-space: nowrap;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--font-sm);
+  /* 欄の見出し（太字）の中に置いても、操作の列のボタンと同じ太さにする */
+  font-weight: 400;
   padding: 5px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border);
   cursor: pointer;
 }
@@ -74,18 +77,21 @@ select,
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 13px;
+  font-size: var(--font-sm);
   font-weight: 600;
   color: var(--muted);
 }
 
 .link-btn {
   font: inherit;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 400;
   background: none;
   border: none;
   padding: 0;
+  /* 「×」のような短い文字でも、押せる範囲を 24px 四方より小さくしない */
+  min-width: 24px;
+  min-height: 24px;
   color: var(--accent);
   cursor: pointer;
 }
@@ -98,12 +104,12 @@ select,
   padding: 18px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
 }
 
 .meter {
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--surface-2);
   overflow: hidden;
 }
@@ -130,4 +136,38 @@ select,
 .input-num-wide {
   width: 14em;
   padding: 5px 8px;
+}
+
+/* 「サンプル」「クリア」（src/components/InputActions.tsx）。操作の列の右端に寄せる。列が折り返しても右端にそろう */
+.input-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* スマートフォン：指で押せる大きさにし、iPhone が入力時に画面を拡大しないよう、入力欄の文字を 16px にする */
+@media (max-width: 760px) {
+  .btn,
+  select,
+  .input,
+  .toolbar label,
+  :is(.pane-actions, .field-label) .link-btn {
+    min-height: 44px;
+  }
+  :is(.pane-actions, .field-label) .link-btn {
+    min-width: 44px;
+  }
+  select,
+  .input {
+    font-size: var(--font-lg);
+  }
+  /* 選択肢が長いときは、項目名を折り返さずに選択欄の側を縮める */
+  .toolbar label {
+    max-width: 100%;
+    white-space: nowrap;
+  }
+  .toolbar label > select {
+    min-width: 0;
+  }
 }

@@ -28,6 +28,7 @@ import { BitGrid } from './BitGrid';
 import { BitOperation } from './BitOperation';
 import { FloatView } from './FloatView';
 import { ErrorText } from '../../components/ErrorMessage';
+import { InputActions } from '../../components/InputActions';
 import { attempt } from '../../lib/errors';
 
 const WIDTHS: { value: Width; label: string }[] = [
@@ -79,7 +80,7 @@ export default function RadixTool() {
       <div className="toolbar">
         <Segmented<Width> label="ビット幅" value={width} onChange={setWidth} options={WIDTHS} />
         {/** 負の数を入れ、2の補数・符号なしの値も見せる */}
-        <button type="button" className="btn btn-ghost" onClick={() => edit(10, '-42')}>サンプル</button>
+        <InputActions onSample={() => edit(10, '-42')} />
       </div>
 
       <div className="radix-fields">
@@ -97,7 +98,6 @@ export default function RadixTool() {
                 className="input mono"
                 value={shown(base)}
                 onChange={(e) => edit(base, e.target.value)}
-                spellCheck={false}
                 autoComplete="off"
                 placeholder={base === 10 ? '255 / -1 / 0xFF' : ''}
               />

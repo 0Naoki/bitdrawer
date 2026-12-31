@@ -2,15 +2,15 @@
    一覧・表・大きな結果の表示（複数のツールで共通）
    ========================================================= */
 .big-result {
-  font-size: 18px;
+  font-size: var(--font-xl);
 }
 
 .big-result strong {
-  font-size: 26px;
+  font-size: var(--font-2xl);
 }
 
 .big-result .muted {
-  font-size: 14px;
+  font-size: var(--font-md);
   margin-left: 8px;
 }
 
@@ -19,7 +19,7 @@
   max-height: 480px;
   overflow: auto;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
@@ -31,13 +31,13 @@
   padding: 10px 12px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
 }
 
 .value-text {
   flex: 1;
   min-width: 0;
-  font-size: 16px;
+  font-size: var(--font-lg);
   letter-spacing: 0.04em;
   word-break: break-all;
   user-select: all;
@@ -55,20 +55,33 @@
   align-items: center;
   gap: 6px;
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--font-xs);
+}
+
+@media (max-width: 760px) {
+  .tag .link-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 .data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--font-md);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   overflow: hidden;
+}
+
+/* 枠は外側の入れ物に付いているため、表の側の枠を重ねない */
+.table-scroll > .data-table {
+  border: none;
+  border-radius: 0;
 }
 
 .data-table th,
@@ -79,7 +92,7 @@
 }
 
 .data-table th {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--muted);
   background: var(--surface-2);
 }

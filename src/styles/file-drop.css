@@ -9,8 +9,8 @@
   gap: 4px;
   min-height: 160px;
   padding: 20px;
-  border: 2px dashed var(--border);
-  border-radius: var(--radius);
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
   background: var(--surface);
   text-align: center;
   cursor: pointer;

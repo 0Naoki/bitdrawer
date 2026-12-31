@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { CopyButton } from './CopyButton';
+import { Pane } from './Pane';
 import { TEXT_PREVIEW_LIMIT, textPreview } from '../lib/text/textPreview';
 import { applyTextEdit, replaceTextSelectionWithCaret, TextEditHistory, type TextEditSelection } from '../lib/text/textEdit';
 import { isImeComposing } from '../lib/keyboard';
@@ -12,7 +13,17 @@ import { useTextInputMode } from '../hooks/useTextInputMode';
  * 大きな貼り付けは部品が自分で入力を置き換えてブラウザの編集履歴に残らないため、元に戻す・やり直すは
  * 改行を保持するかどうかに関係なく、部品の履歴（TextEditHistory）で行う。
  */
-export function LargeTextInput({ value, onChange, label, className = 'code', placeholder, preserveLineEndings = false, resetKey = 0, limit, previewLimit = TEXT_PREVIEW_LIMIT }: {
+export function LargeTextInput({ title, actions, children, value, onChange, label, className = 'code', placeholder, preserveLineEndings = false, resetKey = 0, limit, previewLimit = TEXT_PREVIEW_LIMIT }: {
+  /**
+   * 欄の見出し。渡すと Pane（見出し付きの欄）で囲み、「元に戻す・やり直す」を見出しの右に置く。
+   * 左右に並べた出力の欄（Pane）と上端をそろえるため、2列の並びでは必ず渡す。
+   * 省略するのは、欄の外に見出し（field-label など）があるときだけ。見出しを置かず、ボタンを欄の上の行に並べる
+   */
+  title?: ReactNode;
+  /** 「元に戻す・やり直す」の右に並べる操作（クリアなど）。title を渡したときだけ表示する */
+  actions?: ReactNode;
+  /** 欄の下に添える説明 */
+  children?: ReactNode;
   value: string; onChange: (value: string) => void; label: string; className?: string; placeholder?: string;
   preserveLineEndings?: boolean;
   resetKey?: number;
@@ -31,24 +42,25 @@ export function LargeTextInput({ value, onChange, label, className = 'code', pla
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const sourceRef = useLatest(value);
   const beforeEdit = useRef<(TextEditSelection & { source: string }) | null>(null);
-  const history = useRef(new TextEditHistory(value));
+  /** 書き換えて使うインスタンス。ボタンの状態は refreshHistory か値の変更による描画で反映する */
+  const [history] = useState(() => new TextEditHistory(value));
   const [, refreshHistory] = useState(0);
   const compositionRecorded = useRef(false);
   const previousReset = useRef(resetKey);
   const pendingCaret = useRef<{ value: string; position: number } | null>(null);
   const syncHistory = () => {
-    if (history.current.current !== value) history.current.reset(value);
+    if (history.current !== value) history.reset(value);
   };
   const commit = (next: string, merge = false) => {
     /** 同じタスクの compositionend と input は、描画前でも同じ履歴へ記録する。 */
-    history.current.record(next, merge);
+    history.record(next, merge);
     onChange(next);
   };
   const acceptEdit = (text: string) => {
     const edit = beforeEdit.current;
     beforeEdit.current = null;
     const composition = mode.isComposing() || !!edit?.inputType.includes('Composition');
-    const original = history.current.current;
+    const original = history.current;
     const next = preserveLineEndings ? applyTextEdit(original, text, edit?.source === original ? edit : undefined) : text;
     if (next === original) return;
     commit(next, composition && compositionRecorded.current);
@@ -58,16 +70,16 @@ export function LargeTextInput({ value, onChange, label, className = 'code', pla
     if (mode.isComposing() || preview) return;
     syncHistory();
     beforeEdit.current = null;
-    const next = redo ? history.current.redo() : history.current.undo();
+    const next = redo ? history.redo() : history.undo();
     if (next !== null) onChange(next);
     refreshHistory((version) => version + 1);
   };
   const restoreRef = useLatest(restore);
   useLayoutEffect(() => {
     /** ファイル読み込み・サンプル・消去など、欄外からの変更は履歴を破棄する。 */
-    if (previousReset.current !== resetKey || history.current.current !== value) {
+    if (previousReset.current !== resetKey || history.current !== value) {
       previousReset.current = resetKey;
-      history.current.reset(value);
+      history.reset(value);
       beforeEdit.current = null;
       pendingCaret.current = null;
       compositionRecorded.current = false;
@@ -98,7 +110,13 @@ export function LargeTextInput({ value, onChange, label, className = 'code', pla
     input.addEventListener('beforeinput', capture);
     return () => input.removeEventListener('beforeinput', capture);
   }, []);
-  return (
+  const historyButtons = (
+    <>
+      <button type="button" className="btn btn-ghost" disabled={preview || mode.composing || !history.canUndo} onClick={() => restore(false)}>元に戻す</button>
+      <button type="button" className="btn btn-ghost" disabled={preview || mode.composing || !history.canRedo} onClick={() => restore(true)}>やり直す</button>
+    </>
+  );
+  const field = (
     <>
       {large && <div>
         <p className="hint">大きな入力のため、通常は先頭{formatNumber(previewLimit)}文字相当のみ表示します。計算・保存には全文を使います。この欄からのコピーは表示部分だけです。</p>
@@ -110,13 +128,10 @@ export function LargeTextInput({ value, onChange, label, className = 'code', pla
         </div>
         {mode.full && <p className="hint">全文の表示・編集は、データ量によって時間がかかる場合があります。</p>}
       </div>}
-      <div className="toolbar">
-        <button type="button" className="btn btn-ghost" disabled={preview || mode.composing || !history.current.canUndo} onClick={() => restore(false)}>元に戻す</button>
-        <button type="button" className="btn btn-ghost" disabled={preview || mode.composing || !history.current.canRedo} onClick={() => restore(true)}>やり直す</button>
-      </div>
+      {title === undefined && <div className="toolbar">{historyButtons}</div>}
       <textarea
         ref={inputRef}
-        aria-label={label} className={className} spellCheck={false} wrap="off" placeholder={placeholder}
+        aria-label={label} className={className} wrap="off" placeholder={placeholder}
         readOnly={preview} value={preserveLineEndings ? displayedText.replace(/\r\n?/g, '\n') : displayedText}
         onCompositionStart={() => { mode.begin(); compositionRecorded.current = false; }}
         onCompositionEnd={(event) => {
@@ -163,6 +178,8 @@ export function LargeTextInput({ value, onChange, label, className = 'code', pla
           {value.length > limit && '（上限を超えています）'}
         </p>
       )}
+      {children}
     </>
   );
+  return title === undefined ? field : <Pane title={title} actions={<>{historyButtons}{actions}</>}>{field}</Pane>;
 }

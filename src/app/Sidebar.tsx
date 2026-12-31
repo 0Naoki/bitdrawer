@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Link, NavLink } from 'react-router';
 import { PrivacySettings } from './PrivacySettings';
 import { Segmented } from '../components/Segmented';
@@ -7,6 +8,24 @@ import { SEARCH_SHORTCUT } from './platform';
 import type { Theme } from './useTheme';
 import { VERSION_LABEL } from '../buildInfo';
 
+/**
+ * 表示中のツールの項目が一覧の枠の外にあれば、見える位置まで一覧をスクロールする。
+ *
+ * @remarks
+ * お気に入りのツールは、お気に入りと分類の2か所に並ぶ。どちらかが見えていれば動かさない
+ * （分類の側を押したときに、一覧の先頭のお気に入りまで戻らないようにするため）。
+ * スマートフォンで閉じているメニューは大きさがなく、比べると見えている扱いになるため動かない。
+ */
+function revealActiveItem(nav: HTMLElement) {
+  const frame = nav.getBoundingClientRect();
+  const items = [...nav.querySelectorAll<HTMLElement>('[aria-current="page"]')];
+  const visible = items.some((item) => {
+    const { top, bottom } = item.getBoundingClientRect();
+    return top >= frame.top && bottom <= frame.bottom;
+  });
+  if (!visible) items.at(-1)?.scrollIntoView({ block: 'nearest' });
+}
+
 /** ツール一覧・検索・テーマ・保存設定を表示する。 */
 export function Sidebar({ navigation, favoriteTools, theme, setTheme }: {
   navigation: ReturnType<typeof useAppNavigation>;
@@ -15,6 +34,11 @@ export function Sidebar({ navigation, favoriteTools, theme, setTheme }: {
   setTheme: (theme: Theme) => void;
 }) {
   const { menuOpen, setMenuOpen, sidebarRef, menuButtonRef, pathname, setPaletteOpen } = navigation;
+  const navRef = useRef<HTMLElement>(null);
+  /** 検索・トップページ・URL から開いたツールは、一覧の枠の外にあることがある */
+  useEffect(() => {
+    if (navRef.current) revealActiveItem(navRef.current);
+  }, [pathname]);
   const navItem = (t: ToolDef) => (
     <NavLink key={t.id} to={`/${t.id}`} className={({ isActive }) => (isActive ? 'nav-item active' : 'nav-item')}
       onClick={() => {
@@ -58,7 +82,7 @@ export function Sidebar({ navigation, favoriteTools, theme, setTheme }: {
           <span>ツールを検索</span>
           <kbd>{SEARCH_SHORTCUT}</kbd>
         </button>
-        <nav className="nav" aria-label="ツール一覧">
+        <nav className="nav" aria-label="ツール一覧" ref={navRef}>
           {favoriteTools.length > 0 && (
             <div className="nav-group">
               <div className="nav-heading">お気に入り</div>

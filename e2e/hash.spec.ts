@@ -122,8 +122,8 @@ test('ハッシュのファイル欄は、キーボードで選ぶと枠が表�
   await page.getByRole('button', { name: 'ファイル' }).click();
   const dropzone = page.locator('.dropzone');
   await expect(dropzone).toHaveCSS('outline-style', 'none');
-  /** ボタンから Tab で移動し、見えないファイル入力にキーボードでフォーカスする */
-  await page.getByRole('checkbox', { name: 'HMAC' }).focus();
+  /** 操作の列の最後のボタンから Tab で移動し、見えないファイル入力にキーボードでフォーカスする */
+  await page.getByRole('button', { name: 'サンプル', exact: true }).focus();
   await page.keyboard.press('Tab');
   await expect(dropzone.locator('input[type="file"]')).toBeFocused();
   await expect(dropzone).toHaveCSS('outline-style', 'solid');

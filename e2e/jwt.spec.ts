@@ -143,7 +143,7 @@ test('JWT：長い alg と小数の桁が長い exp は、バッジ・表・警�
   /** バッジ・鍵の欄の見出しは、抜粋（256単位）にする */
   const badge = page.locator('.status-row .badge').filter({ hasText: 'alg: ' });
   await expect(badge).toHaveText(`alg: ${'A'.repeat(255)}…`);
-  await expect(page.locator('.jwt-verify .field-label')).toContainText(`公開鍵（${'A'.repeat(255)}…。`);
+  await expect(page.locator('section.panel', { hasText: '署名の検証' }).locator('.field-label')).toContainText(`公開鍵（${'A'.repeat(255)}…。`);
   /** 時刻の表の元の表記は先頭2,000単位までにし、全文はコピーで取り出す */
   const epochCell = page.locator('table.kv').first().locator('td.mono');
   await expect(epochCell.locator('.muted')).toHaveText(`（以降省略。全${exp.length.toLocaleString('ja-JP')}単位）`);

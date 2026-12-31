@@ -11,6 +11,7 @@ import { formatCount } from './ipv6';
 import { formatNumber } from '../../lib/number';
 import { Errors } from './Errors';
 import { TextOutputPreview } from '../../components/FormattedOutput';
+import { InputActions } from '../../components/InputActions';
 
 /** サンプルの一覧（隣り合う CIDR・範囲・単独のアドレス・IPv6 を含む、ドキュメント用・プライベートのアドレス） */
 const SAMPLE = ['10.0.0.0/24', '10.0.1.0/24', '192.168.0.10 - 192.168.0.40', '172.16.5.1', '2001:db8::/33', '2001:db8:8000::/33'].join('\n');
@@ -25,12 +26,9 @@ export function Aggregator() {
 
   return (
     <>
-      <div className="toolbar">
-        <button type="button" className="btn btn-ghost" onClick={() => replaceText(SAMPLE)}>
-          サンプル
-        </button>
-      </div>
       <LargeTextInput limit={MAX_CALCULATION_INPUT}
+        title="CIDR・範囲・アドレス（1行に1つ）"
+        actions={<InputActions onSample={() => replaceText(SAMPLE)} />}
         resetKey={inputRevision}
         label="CIDR・アドレスの範囲・アドレスの一覧（1行に1つ）"
         className="code code-mid"

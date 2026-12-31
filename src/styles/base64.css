@@ -2,7 +2,7 @@
 /* 16進ダンプ（Base64）：列がずれないよう折り返さず、横にスクロールする */
 .hexdump {
   max-height: 480px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   white-space: pre;
   word-break: normal;
 }

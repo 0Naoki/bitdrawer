@@ -8,13 +8,13 @@
   padding: 18px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   min-width: 0;
 }
 
 .panel-title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--font-md);
 }
 
 .input-row {

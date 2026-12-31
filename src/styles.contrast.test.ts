@@ -57,7 +57,7 @@ function luminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-export function contrast(a: string, b: string): number {
+function contrast(a: string, b: string): number {
   const [hi = 0, lo = 0] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 }
@@ -95,6 +95,17 @@ const PAIRS: [string, string, string][] = [
   ['symbol', 'surface-2', 'パスワードの記号の色分け'],
 ];
 
+/** [線の変数, 背景の変数, 使われている場所]。文字ではないので、WCAG 2.1 の 1.4.11 の基準（3:1 以上）で確かめる */
+const NON_TEXT_PAIRS: [string, string, string][] = [
+  ['border-strong', 'bg', '入力欄・選択欄の枠線（外側）'],
+  ['border-strong', 'surface', '入力欄・選択欄の枠線（内側と、パネルの中の欄の外側）'],
+  ['accent', 'bg', 'キーボードで選んだ部品の枠'],
+  ['accent', 'surface', 'キーボードで選んだ部品の枠'],
+  ['accent', 'surface-2', 'キーボードで選んだ部品の枠（差分の件数の行など）'],
+  ['accent', 'accent-soft', 'キーボードで選んだ、選択中のツールの項目の枠'],
+  ['on-accent', 'accent', 'キーボードで選んだ、選択中の切り替えボタンの枠'],
+];
+
 describe('文字と背景のコントラスト（4.5:1 以上）', () => {
   it('ライトとダークの両方で変数を読み取れている', () => {
     expect(Object.keys(themes.ライト)).toEqual(expect.arrayContaining(['text', 'accent', 'on-accent', 'add']));
@@ -110,6 +121,11 @@ describe('文字と背景のコントラスト（4.5:1 以上）', () => {
       expect(vars[fg], `--${fg} がない`).toBeDefined();
       expect(vars[bg], `--${bg} がない`).toBeDefined();
       expect(contrast(vars[fg]!, vars[bg]!)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it.each(NON_TEXT_PAIRS)(`${themeName}：線は 3:1 以上：--%s / --%s（%s）`, (line, bg) => {
+      expect(vars[line], `--${line} がない`).toBeDefined();
+      expect(contrast(vars[line]!, vars[bg]!)).toBeGreaterThanOrEqual(3);
     });
   }
 

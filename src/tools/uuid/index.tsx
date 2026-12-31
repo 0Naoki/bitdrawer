@@ -110,7 +110,6 @@ export default function UuidTool() {
         placeholder="UUID または ULID を貼り付けると、種類と埋め込まれた時刻を表示します"
         value={inspectInput}
         onChange={(e) => setInspectInput(e.target.value)}
-        spellCheck={false}
       />
       {inspection && !inspection.ok && <ErrorText message={inspection.error} />}
       {inspection?.ok && (

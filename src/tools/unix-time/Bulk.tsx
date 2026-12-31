@@ -7,6 +7,7 @@ import { CopyButton } from '../../components/CopyButton';
 import { TextOutputPreview } from '../../components/FormattedOutput';
 import { LargeTextInput } from '../../components/LargeTextInput';
 import { Segmented } from '../../components/Segmented';
+import { InputActions } from '../../components/InputActions';
 import { useCalculation } from '../../hooks/useCalculation';
 import { useInput } from '../../hooks/useInput';
 import { usePreference } from '../../hooks/usePreference';
@@ -56,17 +57,13 @@ export function Bulk({ zones }: { zones: Zone[] }) {
             { value: 'replace', label: '置き換える' },
           ]}
         />
-        <button type="button" className="btn btn-ghost" onClick={() => replaceText(SAMPLE)}>
-          サンプル
-        </button>
         {result && <Badge>{formatNumber(result.count)} 個を変換</Badge>}
+        <InputActions onSample={() => replaceText(SAMPLE)} />
       </div>
       <CalculationStatus {...calculation} />
       <p className="hint">10桁（秒）・13桁（ミリ秒）・16桁（マイクロ秒）・19桁（ナノ秒）の数値を変換します。前後が英数字につながっている数値（ID など）は変換しません。</p>
       <div className="split">
-        <Pane title="ログ">
-          <LargeTextInput limit={MAX_CALCULATION_INPUT} label="ログ" value={text} onChange={setText} resetKey={inputRevision} placeholder={'1700000000 INFO started\n1700000123456 WARN slow query'} />
-        </Pane>
+        <LargeTextInput limit={MAX_CALCULATION_INPUT} title="ログ" label="ログ" value={text} onChange={setText} resetKey={inputRevision} placeholder={'1700000000 INFO started\n1700000123456 WARN slow query'} />
         <Pane title="変換結果" actions={<CopyButton text={output} />}>
           <TextOutputPreview label="変換結果" text={output} />
         </Pane>

@@ -21,6 +21,7 @@ import { cronWarnings, describeCron, fieldRows } from './describe';
 import { SEARCH_YEARS, formatRun, formatRunJstLabeled, nextRuns } from './nextRuns';
 import { parseCron, type Dialect } from './parse';
 import { ErrorBox } from '../../components/ErrorMessage';
+import { InputActions } from '../../components/InputActions';
 import { attempt } from '../../lib/errors';
 import { Builder } from './Builder';
 
@@ -93,11 +94,12 @@ export default function CronTool() {
             {zones.map((z) => <option key={z} value={z}>{z}</option>)}
           </select>
         </label>
+        <InputActions onClear={() => setInput('')} />
       </div>
 
       <label className="field">
         <span className="field-label">cron式</span>
-        <input className="input mono" aria-label="cron式" spellCheck={false} value={input} onChange={(e) => setInput(e.target.value)} placeholder={format.placeholder} />
+        <input className="input mono" aria-label="cron式" value={input} onChange={(e) => setInput(e.target.value)} placeholder={format.placeholder} />
       </label>
       <div className="toolbar">
         {PRESETS.map((preset) => (
@@ -105,12 +107,11 @@ export default function CronTool() {
             {preset.label}
           </button>
         ))}
-        <button type="button" className="btn btn-ghost" onClick={() => setInput('')}>クリア</button>
       </div>
       <p className="hint">{format.hint}</p>
       <Builder dialect={dialect} onUse={setInput} />
 
-      {result && !result.ok && <ErrorBox alert message={result.error} />}
+      {result && !result.ok && <ErrorBox message={result.error} />}
       {result?.ok && (
         <>
           <section className="panel">
@@ -165,7 +166,7 @@ export default function CronTool() {
 
       <label className="field">
         <span className="field-label">基準日時（JST。空欄なら現在。次回の実行日時を貼り付けてもよい）</span>
-        <input className="input mono" aria-label="基準日時" spellCheck={false} value={base} onChange={(e) => setBase(e.target.value)} placeholder="2026-10-02 09:00:00" />
+        <input className="input mono" aria-label="基準日時" value={base} onChange={(e) => setBase(e.target.value)} placeholder="2026-10-02 09:00:00" />
       </label>
     </ToolShell>
   );

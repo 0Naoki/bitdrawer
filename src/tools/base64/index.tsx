@@ -16,6 +16,7 @@ import { Notice } from '../../components/Notice';
 import { CalculationStatus } from '../../components/CalculationStatus';
 import { CopyButton } from '../../components/CopyButton';
 import { FileDrop } from '../../components/FileDrop';
+import { FileLoadStatus } from '../../components/FileLoadStatus';
 import { LargeTextInput } from '../../components/LargeTextInput';
 import { Segmented } from '../../components/Segmented';
 import { detailPreview } from '../../lib/text/textPreview';
@@ -25,7 +26,7 @@ import { useTextReplacement } from '../../hooks/useTextReplacement';
 import { usePreference } from '../../hooks/usePreference';
 import { isBoolean, oneOf } from '../../lib/settings';
 import { downloadBytes, formatByteLimit, formatBytes } from '../../lib/file';
-import { ErrorBox, ErrorText } from '../../components/ErrorMessage';
+import { ErrorBox } from '../../components/ErrorMessage';
 import { TextOutputPreview } from '../../components/FormattedOutput';
 import {
   HEX_DUMP_MAX,
@@ -38,6 +39,7 @@ import type { Source } from './conversion';
 import { decodedResultText, presentResult, savedFileOf, type View } from './presentation';
 import { useBase64File } from './useBase64File';
 import { OpenInToolButton } from '../../components/OpenInToolButton';
+import { InputActions } from '../../components/InputActions';
 import { useBase64Conversion } from './useBase64Conversion';
 
 const MODES: { value: EncodeMode; label: string }[] = [
@@ -107,15 +109,13 @@ export default function Base64Tool() {
         <button type="button" className="btn btn-ghost" onClick={swap} disabled={!canSwap} title="出力を入力に移して方向を反転">
           ⇄ 入れ替え
         </button>
-        <button type="button" className="btn btn-ghost" onClick={() => {
+        {swapTooLarge && !fromFile && <span className="hint">変換結果が逆方向の入力上限を超えています</span>}
+        <InputActions onSample={() => {
           /** どの形式でも読めるよう、テキストのエンコードにして入れる（「⇄ 入れ替え」でデコードも試せる） */
           setSource('text');
           setDirection('encode');
           replaceInput(SAMPLE);
-        }}>
-          サンプル
-        </button>
-        {swapTooLarge && !fromFile && <span className="hint">変換結果が逆方向の入力上限を超えています</span>}
+        }} />
       </div>
 
       {/** 中身がないときに余白だけが残らないよう、行ごと出し分ける */}
@@ -168,40 +168,38 @@ export default function Base64Tool() {
       )}
 
       <div className="split">
-        <Pane title="入力">
-          {fromFile ? (
-            <>
-              <FileDrop onFile={(f) => void pickFile(f)}>
-                {file ? (
-                  <>
-                    <strong>{file.name}</strong>
-                    <span className="muted">{formatBytes(file.bytes.length)}　（クリックまたはドロップで変更）</span>
-                  </>
-                ) : (
-                  <>
-                    <strong>ファイルをドロップ</strong>
-                    <span className="muted">またはクリックして選択（{formatByteLimit(MAX_FILE)} まで）</span>
-                  </>
-                )}
-              </FileDrop>
-              {fileLoading && <p role="status">ファイルを読み込み中…</p>}
-              {fileError && <ErrorText message={fileError} />}
-            </>
-          ) : (
-            /**
-             * 長いテキストをそのまま textarea に描画すると、90万単位で約1秒止まるため、表示を先頭までにする部品を使う。
-             * エンコードでは CRLF と LF で結果が変わるため、元の改行を保つ
-             */
-            <LargeTextInput limit={MAX_CALCULATION_INPUT}
-              resetKey={inputRevision}
-              label="入力"
-              value={input}
-              onChange={setInput}
-              preserveLineEndings
-              placeholder={direction === 'decode' && mode !== 'url' ? 'Base64、または data: URI（data:image/png;base64,...）' : undefined}
-            />
-          )}
-        </Pane>
+        {fromFile ? (
+          <Pane title="入力">
+            <FileDrop onFile={(f) => void pickFile(f)}>
+              {file ? (
+                <>
+                  <strong>{file.name}</strong>
+                  <span className="muted">{formatBytes(file.bytes.length)}　（クリックまたはドロップで変更）</span>
+                </>
+              ) : (
+                <>
+                  <strong>ファイルをドロップ</strong>
+                  <span className="muted">またはクリックして選択（{formatByteLimit(MAX_FILE)} まで）</span>
+                </>
+              )}
+            </FileDrop>
+            <FileLoadStatus loading={fileLoading} error={fileError} />
+          </Pane>
+        ) : (
+          /**
+           * 長いテキストをそのまま textarea に描画すると、90万単位で約1秒止まるため、表示を先頭までにする部品を使う。
+           * エンコードでは CRLF と LF で結果が変わるため、元の改行を保つ
+           */
+          <LargeTextInput limit={MAX_CALCULATION_INPUT}
+            title="入力"
+            resetKey={inputRevision}
+            label="入力"
+            value={input}
+            onChange={setInput}
+            preserveLineEndings
+            placeholder={direction === 'decode' && mode !== 'url' ? 'Base64、または data: URI（data:image/png;base64,...）' : undefined}
+          />
+        )}
         <Pane
           title="出力"
           actions={<>

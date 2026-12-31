@@ -37,8 +37,6 @@ const SHARED_FILES = filesIn(LAYER.theme, LAYER.base, LAYER.parts, LAYER.stack);
 
 /** 規則の例外（「ファイル .クラス」と理由）。使わなくなった例外は検査で失敗する */
 const ALLOWED: Record<string, string> = {
-  'text.css .sub-title': '見出しの部品。stack.css の余白の規則が、見出しとして名前で参照する（.section-title と同じ扱い）',
-  'stack.css .sub-title': '余白の規則が、見出しを名前で除外する',
   'forms.css .lv0': 'メーター（.meter-fill）の段階。パスワード生成の強度（段階を `lv${n}` で組み立てる）とハッシュの進捗（lv3）で共有し、使う段階が画面によって違う',
   'forms.css .lv1': '強度のメーター（.meter-fill）の段階（.lv0 と同じ）',
   'forms.css .lv2': '強度のメーター（.meter-fill）の段階（.lv0 と同じ）',

@@ -3,7 +3,7 @@
    ========================================================= */
 .tool-header h1 {
   margin: 0 0 4px;
-  font-size: 24px;
+  font-size: var(--font-2xl);
 }
 
 .tool-header p {
@@ -12,7 +12,7 @@
 }
 
 .section-title {
-  font-size: 14px;
+  font-size: var(--font-md);
   color: var(--muted);
   font-weight: 600;
   margin: 24px 0 10px;
@@ -31,7 +31,7 @@
 }
 
 .hint {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--muted);
   margin: 0;
 }
@@ -46,6 +46,6 @@
 }
 
 .sub-title {
-  font-size: 14px;
+  font-size: var(--font-md);
   margin: 18px 0 8px;
 }

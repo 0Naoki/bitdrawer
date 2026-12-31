@@ -2,9 +2,10 @@
  * 回帰テストとして残す検証（docs/TESTING.md の「既知不具合を守るテスト」で、このファイルが担当）。
  * テストを移動・統合するときは、ここに挙げた入力とアサーションを削らずに引き継ぐ。
  *
- * - [R001] 全ツールの表示：ツールの一覧（src/toolCatalog.ts）の全項目の見出し、外部通信・CSP違反・実行時エラー。不具合の報告に書く版の表示。配布物に同梱する第三者のライセンス
+ * - [R001] 全ツールの表示：ツールの一覧（src/toolCatalog.ts）の全項目の見出し、外部通信・CSP違反・実行時エラー。入力欄のスペルチェックの停止。不具合の報告に書く版の表示。配布物に同梱する第三者のライセンス
  */
 import { expect, test } from './fixtures';
+import { type Page } from '@playwright/test';
 import { CROSS_BROWSER } from './tags';
 import { TOOLS, settleRendering } from './app';
 import { ANNOUNCE_DELAY_MS, PUBLISH_DELAY_MS } from '../src/lib/announcements';
@@ -15,6 +16,9 @@ for (const [id, title] of TOOLS) {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
     const calculation = page.locator('[data-calculation-state]');
     if (await calculation.count()) await expect(calculation).toHaveAttribute('data-calculation-state', 'done');
+    /** 入力した文字を外部のサービスへ送り得るため、スペルチェックは index.html で全部止める */
+    const checked = await page.locator('input, textarea').evaluateAll((fields) => fields.filter((field) => (field as HTMLElement).spellcheck).length);
+    expect(checked, 'スペルチェックが有効な入力欄の数').toBe(0);
     await settleRendering(page);
   });
 }
@@ -38,7 +42,7 @@ test('配布物に、React などの第三者のライセンス（著作権表�
 
 /** 「サンプル」のボタンで、入力の例を入れて結果まで表示できる（入力の値は各ツールの画面のファイルにある架空の値） */
 test.describe('サンプルの入力', () => {
-  const noError = async (page: import('@playwright/test').Page) => {
+  const noError = async (page: Page) => {
     await expect(page.locator('.error-text, .error-box')).toHaveCount(0);
   };
 
@@ -103,7 +107,7 @@ test.describe('サンプルの入力', () => {
 
 /** エラーと判定の結果を、画面に1つだけある読み上げの領域（aria-live）で、入力が止まってから読む（src/components/LiveAnnouncer.tsx） */
 test.describe('読み上げ', () => {
-  const liveRegion = (page: import('@playwright/test').Page) => page.locator('[data-live-region]');
+  const liveRegion = (page: Page) => page.locator('[data-live-region]');
 
   test('公開待ちの間に直したエラーは読み上げず、次のエラーは読める', CROSS_BROWSER, async ({ page }) => {
     await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
@@ -132,6 +136,17 @@ test.describe('読み上げ', () => {
     await page.getByRole('textbox', { name: '10進数', exact: true }).fill('12');
     await expect(page.locator('.error-text')).toHaveCount(0);
   });
+
+  for (const [id, field] of [['cron', 'cron式'], ['regex', '正規表現']] as const) {
+    test(`${field}の入力の途中のエラーは、すぐに読み上げず、入力が止まってから読む`, async ({ page }) => {
+      await page.goto(`./#/${id}`);
+      await page.getByRole('textbox', { name: field, exact: true }).fill('(');
+      await expect(page.locator('.error-box')).toBeVisible();
+      /** role="alert" は、文言が変わるたびに読む（1文字打つごとに読み直していた） */
+      await expect(page.getByRole('alert')).toHaveCount(0);
+      await expect(liveRegion(page)).toHaveText(/^エラー：/);
+    });
+  }
 
   test('進数変換：未入力の初期表示ではエラーを出さず、不正な値のエラーをビット演算で重ねない', async ({ page }) => {
     await page.goto('./#/radix');

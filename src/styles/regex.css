@@ -7,7 +7,7 @@
 }
 .regex-empty { color: var(--accent); font-weight: 700; }
 .regex-matches { display: grid; gap: 10px; }
-.regex-match summary { cursor: pointer; overflow-wrap: anywhere; }
+.regex-match summary { overflow-wrap: anywhere; }
 .regex-match pre { max-height: 160px; }
 .regex-capture-wrap { overflow-x: auto; }
 .regex-value { white-space: pre-wrap; overflow-wrap: anywhere; }

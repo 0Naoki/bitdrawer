@@ -3,7 +3,8 @@
  *
  * @remarks
  * 一覧（SAN・拡張・拡張の値・属性）は先頭 LIST_PREVIEW_LIMIT 件を、1つの値は VALUE_PREVIEW_LIMIT 単位までを表示する。
- * 件数の超過は ListRest、1つの値の長さの超過は ClippedText で示し、どちらも全件・全文をコピーで取り出せる
+ * 件数の超過は ListRest、1つの値の長さの超過は ClippedText で示し、どちらも全件・全文をコピーで取り出せる。
+ * 表の role は、スマートフォンで行を縦に組み替えても（kv.css の .kv-stacked）、表として読み上げられるように明示する
  */
 import { useCallback, useMemo } from 'react';
 import { CopyButton } from '../../components/CopyButton';
@@ -60,9 +61,9 @@ function VerificationRow({ v }: { v: ItemVerification | null | 'pending' }) {
   /** 署名の検証の結果を読み上げる（検証は非同期で、表示が後から変わるため） */
   useAnnounce(v !== null && v !== 'pending' ? `署名の検証：${v.result.message}` : null);
   return (
-    <tr>
-      <th>署名の検証</th>
-      <td>
+    <tr role="row">
+      <th role="rowheader">署名の検証</th>
+      <td role="cell">
         {v === 'pending' && <span className="muted">確認中…</span>}
         {v === null && <span className="muted">発行者の証明書がないため検証できません（発行者の証明書を続けて貼り付けると検証します）</span>}
         {v !== null && v !== 'pending' && (
@@ -75,7 +76,7 @@ function VerificationRow({ v }: { v: ItemVerification | null | 'pending' }) {
           </>
         )}
       </td>
-      <td />
+      <td role="cell" />
     </tr>
   );
 }
@@ -137,8 +138,8 @@ export function CertView({ cert, certs }: { cert: Certificate; certs: Certificat
         {cert.selfIssued && <SelfIssuedBadge v={verification} />}
         {cert.version !== 3 && <Badge>バージョン {cert.version}</Badge>}
       </div>
-      <table className="kv cert-table">
-        <tbody>
+      <table className="kv kv-stacked cert-table" role="table">
+        <tbody role="rowgroup">
           <KvRow label="サブジェクト" value={cert.subject.text} copy={false} />
           <KvRow label="発行者" value={cert.issuer.text} copy={false} />
           <KvRow label="有効期間（開始）" value={formatJstLabeled(cert.notBefore)} copy={false} />
@@ -166,8 +167,8 @@ export function CsrView({ csr }: { csr: Csr }) {
   const copyAttributes = useCallback(() => csr.hiddenAttributes.join('\n'), [csr]);
   return (
     <>
-      <table className="kv cert-table">
-        <tbody>
+      <table className="kv kv-stacked cert-table" role="table">
+        <tbody role="rowgroup">
           <KvRow label="サブジェクト" value={csr.subject.text} copy={false} />
           <SanRow cert={csr} />
           <KvRow label="公開鍵" value={csr.publicKey} copy={false} />
@@ -177,10 +178,10 @@ export function CsrView({ csr }: { csr: Csr }) {
             <KvRow key={i} label="属性" value={a} copy={false} />
           ))}
           {attributes.rest > 0 && (
-            <tr>
-              <th>属性</th>
-              <td><ListRest rest={attributes.rest} shown={attributes.shown.length} copyText={copyAttributes} copyLabel="すべての属性をコピー" /></td>
-              <td />
+            <tr role="row">
+              <th role="rowheader">属性</th>
+              <td role="cell"><ListRest rest={attributes.rest} shown={attributes.shown.length} copyText={copyAttributes} copyLabel="すべての属性をコピー" /></td>
+              <td role="cell" />
             </tr>
           )}
         </tbody>
@@ -195,9 +196,9 @@ function SanRow({ cert }: { cert: Certificate | Csr }) {
   /** 一覧が変わらない間は同じ関数を渡す（CopyButton は関数が変わると、コピー中の状態を前の内容のものとして捨てるため） */
   const copySan = useCallback(() => cert.san.map((g) => `${g.type}: ${g.value}`).join('\n'), [cert]);
   return (
-    <tr>
-      <th>SAN</th>
-      <td className="mono">
+    <tr role="row">
+      <th role="rowheader">SAN</th>
+      <td role="cell" className="mono">
         {cert.san.length === 0 ? (
           <span className="muted">なし（今のブラウザは CN ではなく SAN のドメイン名を確認します）</span>
         ) : (
@@ -210,7 +211,7 @@ function SanRow({ cert }: { cert: Certificate | Csr }) {
           </ul>
         )}
       </td>
-      <td>
+      <td role="cell">
         <ListRest rest={san.rest} shown={san.shown.length} copyText={san.rest > 0 ? copySan : undefined} copyLabel="すべての SAN をコピー" />
       </td>
     </tr>
@@ -225,8 +226,8 @@ function Extensions({ item }: { item: Certificate | Csr }) {
   return (
     <details className="stack">
       <summary>すべての拡張（{formatNumber(item.extensions.length)}）</summary>
-      <table className="kv cert-table">
-        <tbody>
+      <table className="kv kv-stacked cert-table" role="table">
+        <tbody role="rowgroup">
           {extensions.shown.map((e, i) => <ExtensionRow key={i} extension={e} />)}
         </tbody>
       </table>
@@ -246,13 +247,13 @@ function ExtensionRow({ extension: e }: { extension: Extension }) {
   const copyValues = useCallback(() => e.values.join('\n'), [e]);
   const copyRaw = useCallback(() => toUpperHex(e.raw, ' '), [e]);
   return (
-    <tr>
-      <th>
+    <tr role="row">
+      <th role="rowheader">
         {e.name}
         {e.critical && <Badge small>重要</Badge>}
         <div className="muted mono ext-oid"><ClippedText text={e.oid} /></div>
       </th>
-      <td className="mono">
+      <td role="cell" className="mono">
         {values.shown.map((v, j) => <div key={j}><ClippedText text={v} /></div>)}
         <ListRest rest={values.rest} shown={values.shown.length} copyText={copyValues} copyLabel={`${e.name}の値をすべてコピー`} />
         <CopyButton text={e.raw.length > 0 ? copyRaw : ''} label={`${e.name}の生バイトを全文コピー`} />
