@@ -2,7 +2,7 @@
  * 回帰テストとして残す検証（docs/TESTING.md の「既知不具合を守るテスト」で、e2e/browser-security.spec.ts と分担）。
  * テストを移動・統合するときは、ここに挙げた入力とアサーションを削らずに引き継ぐ。
  *
- * - CSP・埋め込み：CSP の指定の一覧を完全一致で確かめる（部分一致では、許可を足して緩めても検査が通るため）
+ * - [R002] CSP・埋め込み：CSP の指定の一覧を完全一致で確かめる（部分一致では、許可を足して緩めても検査が通るため）
  */
 import { pagesPreviewUrl } from '../pages-preview.config';
 import { describe, expect, it } from 'vitest';

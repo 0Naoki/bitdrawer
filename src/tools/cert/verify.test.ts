@@ -1,3 +1,4 @@
+/** 検査の対象：verify.ts・verifySigned.ts・signatureScheme.ts・issuerCandidates.ts。 */
 import { describe, expect, it } from 'vitest';
 import { parseDer, readOid, valueOf, type Node } from '../../lib/crypto/asn1';
 import { detailPreview } from '../../lib/text/textPreview';
@@ -6,7 +7,6 @@ import { ED25519, ENCODING_CA_PRINTABLE, ENCODING_LEAF, LEAF, LEAF_CSR, LEAF_PSS
 import { parseItem, type Certificate, type Csr } from './logic';
 import { readPem } from './pem';
 import { sameBytes } from './name';
-/** 検査の対象：verify.ts・verifySigned.ts・signatureScheme.ts・issuerCandidates.ts。 */
 import { verifyInList } from './verify';
 import { verifySigned } from './verifySigned';
 

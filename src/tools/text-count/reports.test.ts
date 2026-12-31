@@ -1,5 +1,9 @@
 /**
- * 回帰テストとして残す検証（docs/TESTING.md）。対象はreports.ts・reportText.ts・issues.ts。
+ * 検査の対象：reports.ts・reportText.ts・issues.ts
+ *
+ * 回帰テストとして残す検証（docs/TESTING.md の「既知不具合を守るテスト」で、e2e/text-count.spec.ts と分担）。
+ * テストを移動・統合するときは、ここに挙げた入力とアサーションを削らずに引き継ぐ。
+ *
  * - [R055] 文字診断の全件取得：抜粋と総数を分け、全件の文字・位置・件数と出力上限を検査する。
  */
 import { expect, it, vi } from 'vitest';

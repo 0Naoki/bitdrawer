@@ -30,7 +30,7 @@ CIは `check` の後にE2Eを実行し、ビルドを重複させません。
 
 単体テストはVitest、E2EはPlaywrightを使います。E2Eは本番ビルドを、GitHub Pagesと同じくサブパス（`/bitdrawer/`）の配下で配信し、CSPを含めて検査します。公開先とはパスが同じで、オリジンだけが異なります。コントラストの検査も単体テストに含まれます。
 
-パーサー（cron・サブネット・CSV・JWT）には、個別の入力の期待値を並べるテストに加えて、fast-check で入力を生成し、どの入力でも成り立つ性質（読み直すと元に戻る、範囲をすき間なく覆う、読めない入力は文言付きの Error で拒否する など）を確かめるプロパティテスト（各ツールの `property.test.ts`）があります。入力は実行のたびに変わります。失敗したときは、表示された `seed` と `path` を `fc.assert` の第2引数（`{ seed, path }`）に足すと、同じ入力で再現できます。見つかった入力は、個別のテスト（`logic.test.ts` など）にも足してください。
+パーサー（cron・サブネット・CSV・JWT）には、個別の入力の期待値を並べるテストに加えて、fast-check で入力を生成し、どの入力でも成り立つ性質（読み直すと元に戻る、範囲をすき間なく覆う、読めない入力は文言付きの Error で拒否する など）を確かめるプロパティテスト（各ツールの `property.test.ts`）があります。テキスト差分と MD5 の分割計算でも、`logic.test.ts` などの中で fast-check を使います。入力は実行のたびに変わります。失敗したときは、表示された `seed` と `path` を `fc.assert` の第2引数（`{ seed, path }`）に足すと、同じ入力で再現できます。見つかった入力は、個別のテスト（`logic.test.ts` など）にも足してください。
 
 アクセシビリティは `e2e/a11y.spec.ts` で、axe-core（`@axe-core/playwright`）を使い、全ツールの最初の表示と「サンプル」の結果の表示を、ライト・ダークの両方で WCAG 2.1 の A・AA の規則で検査します。axe は表示している要素だけを検査するため、タブの切り替えの先や操作の後にだけ出る表示は対象外です。読み上げの順序や、読み上げソフトでの実際の聞こえ方も自動では確かめられません。
 
@@ -188,7 +188,7 @@ IDは説明文を変えても維持してください。テストを移すとき
 | Base64 <!-- regression:R021 --> | `src/tools/base64/conversion.test.ts`・`src/tools/base64/presentation.test.ts`・`e2e/base64.spec.ts` |
 | 正規表現 <!-- regression:R022 --> | `e2e/regex.spec.ts`・`src/tools/regex/logic.test.ts` |
 | ハッシュ <!-- regression:R023 --> | `e2e/hash.spec.ts` |
-| JWT <!-- regression:R024 --> | `e2e/jwt.spec.ts`・`e2e/cert.spec.ts`・`src/tools/jwt-decoder/verify.test.ts` |
+| JWT <!-- regression:R024 --> | `e2e/jwt.spec.ts`・`src/tools/jwt-decoder/verify.test.ts` |
 | 証明書 <!-- regression:R025 --> | `e2e/cert.spec.ts`・`src/tools/cert/logic.test.ts`・`src/tools/cert/extensions.test.ts` |
 | JSON整形・和暦・テキスト差分 <!-- regression:R026 --> | `e2e/tools.spec.ts` |
 | 独自休日の診断 <!-- regression:R027 --> | `src/tools/business-days/logic.test.ts` |
@@ -204,6 +204,8 @@ IDは説明文を変えても維持してください。テストを移すとき
 | サブネット <!-- regression:R037 --> | `e2e/subnet.spec.ts`・`src/tools/subnet/ipv4.test.ts`・`src/tools/subnet/ipv6.test.ts` |
 
 純粋関数の境界値・大きな整数や小数の表記・日時の夏時間・パーサーの上限などは `src/**/*.test.ts` で検査します。ユニットテストの環境分離は、ストレージやモジュールの状態を他のテストへ漏らさないため維持します。
+
+処理時間の上限を確かめるテストは、1回の経過時間では判定せず、`src/timing.testing.ts` の `fastestMs`（最大3回計った最も短い時間）を使います。並行して動くほかのテストや PC の負荷で、1回の値は数倍に延びるためです。
 
 Workerの実行管理は `src/lib/worker/runWorker.test.ts` でも、待機中・実行中の中断、成功・打ち切り後の遅い応答、転送失敗と、失敗の文言を検査します。画面と実Workerの組み合わせは既存の計算・正規表現E2Eで確認します。
 

@@ -53,27 +53,25 @@ test('履歴リセット：証明書の空欄からファイルを選んでも�
   await expect(input).toHaveValue('');
 });
 
-for (const tool of ['json']) {
-  test(`履歴リセット：${tool}は空欄のクリアと同じサンプルの再適用でも履歴を破棄する`, CROSS_BROWSER, async ({ page }) => {
-    await page.goto(`./#/${tool}`);
-    const input = page.getByRole('textbox', { name: '入力', exact: true });
-    const undo = page.getByRole('button', { name: '元に戻す', exact: true });
-    const redo = page.getByRole('button', { name: 'やり直す', exact: true });
-    await input.fill('secret'); await input.fill('');
-    await page.getByRole('button', { name: 'クリア', exact: true }).click();
-    await expect(undo).toBeDisabled(); await expect(redo).toBeDisabled();
-    await input.press('Control+z'); await input.press('Control+Shift+z');
-    await expect(input).toHaveValue('');
-    expect(await page.evaluate((id) => sessionStorage.getItem(`bitdrawer:input:${id}`), tool)).toBeNull();
-    const sample = page.getByRole('button', { name: 'サンプル', exact: true });
-    await sample.click(); const original = await input.inputValue();
-    await input.press('End'); await input.press('Space'); await input.press('Control+z');
-    await expect(input).toHaveValue(original); await expect(redo).toBeEnabled();
-    await sample.click();
-    await expect(undo).toBeDisabled(); await expect(redo).toBeDisabled();
-    await input.press('Control+Shift+z'); await expect(input).toHaveValue(original);
-  });
-}
+test('履歴リセット：jsonは空欄のクリアと同じサンプルの再適用でも履歴を破棄する', CROSS_BROWSER, async ({ page }) => {
+  await page.goto('./#/json');
+  const input = page.getByRole('textbox', { name: '入力', exact: true });
+  const undo = page.getByRole('button', { name: '元に戻す', exact: true });
+  const redo = page.getByRole('button', { name: 'やり直す', exact: true });
+  await input.fill('secret'); await input.fill('');
+  await page.getByRole('button', { name: 'クリア', exact: true }).click();
+  await expect(undo).toBeDisabled(); await expect(redo).toBeDisabled();
+  await input.press('Control+z'); await input.press('Control+Shift+z');
+  await expect(input).toHaveValue('');
+  expect(await page.evaluate(() => sessionStorage.getItem('bitdrawer:input:json'))).toBeNull();
+  const sample = page.getByRole('button', { name: 'サンプル', exact: true });
+  await sample.click(); const original = await input.inputValue();
+  await input.press('End'); await input.press('Space'); await input.press('Control+z');
+  await expect(input).toHaveValue(original); await expect(redo).toBeEnabled();
+  await sample.click();
+  await expect(undo).toBeDisabled(); await expect(redo).toBeDisabled();
+  await input.press('Control+Shift+z'); await expect(input).toHaveValue(original);
+});
 
 test('保存失敗：タブ内保持の失敗を通知し、全文を退避・再保存できる', CROSS_BROWSER, async ({ page }) => {
   await page.goto('./#/json');
@@ -104,20 +102,18 @@ test('保存失敗：タブ内保持の失敗を通知し、全文を退避・�
   await expect(input).toHaveValue(next);
 });
 
-for (const tool of ['json']) {
-  test(`貼り付け：${tool}の大容量CRLF入力を選択位置で置換する`, CROSS_BROWSER, async ({ page }) => {
-    await page.goto(`./#/${tool}`);
-    const input = page.getByRole('textbox', { name: '入力', exact: true });
-    const original = 'first\r\nsecond\rthird\n' + 'z'.repeat(51_000);
-    await paste(input, original);
-    await page.getByRole('button', { name: '全文を編集', exact: true }).click();
-    /** textarea の値では改行が LF になるため、その上での位置で選択する */
-    const at = original.replace(/\r\n?/g, '\n').indexOf('third');
-    await paste(input, 'X\r\nY', [at, at + 5]);
-    expect(await page.evaluate((id) => sessionStorage.getItem(`bitdrawer:input:${id}`), tool))
-      .toBe(original.replace('third', 'X\r\nY'));
-  });
-}
+test('貼り付け：jsonの大容量CRLF入力を選択位置で置換する', CROSS_BROWSER, async ({ page }) => {
+  await page.goto('./#/json');
+  const input = page.getByRole('textbox', { name: '入力', exact: true });
+  const original = 'first\r\nsecond\rthird\n' + 'z'.repeat(51_000);
+  await paste(input, original);
+  await page.getByRole('button', { name: '全文を編集', exact: true }).click();
+  /** textarea の値では改行が LF になるため、その上での位置で選択する */
+  const at = original.replace(/\r\n?/g, '\n').indexOf('third');
+  await paste(input, 'X\r\nY', [at, at + 5]);
+  expect(await page.evaluate(() => sessionStorage.getItem('bitdrawer:input:json')))
+    .toBe(original.replace('third', 'X\r\nY'));
+});
 
 test('貼り付け：JSON整形の大容量の貼り付けも、元に戻す・やり直すができる', CROSS_BROWSER, async ({ page }) => {
   /** 5万文字を超える貼り付けは部品が自分で入力を置き換える（ブラウザの編集履歴に残らない）ため、部品の履歴で戻す */

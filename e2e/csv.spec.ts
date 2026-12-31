@@ -3,7 +3,6 @@
  *
  * 回帰テストとして残す検証（docs/TESTING.md の「既知不具合を守るテスト」で、このファイルが担当）。
  * テストを移動・統合するときは、ここに挙げた入力とアサーションを削らずに引き継ぐ。
- * - `report-tsv`・`report-json`・`report.csv.bak` では現在の変換方向と区切り文字を変えないこと（あわせて `src/tools/csv-json/fileOptions.test.ts`）。
  *
  * - [R020] CSV変換：展開量の制限と修正後の再変換、最後に選んだファイルの内容・方向・区切り文字を保つこと、古い読み込みエラーを消去後に表示しないこと、逆方向の入力上限を超える出力で入れ替えを無効にすること、タブ区切りで書いた結果の入れ替えで区切り文字を引き継ぎ元のJSONに戻ること（あわせて `src/tools/csv-json/fileOptions.test.ts`・ `src/tools/csv-json/logic.test.ts`・`src/tools/csv-json/parseCsv.test.ts`・`src/tools/csv-json/writeCsv.test.ts`・`src/tools/csv-json/roundTrip.test.ts`・`src/tools/csv-json/csvFormat.test.ts`・`e2e/calculation.spec.ts`）
  * - [R040] ファイル名の大文字・未知の拡張子・拡張子なし × 現在の変換方向と区切り文字：最後のドットに続く既知の拡張子だけを判定し、`report-tsv`・`report-json`・`report.csv.bak` では方向と区切り文字を保つ（あわせて `src/tools/csv-json/fileOptions.test.ts`）
@@ -170,11 +169,9 @@ test('CSV：古いファイルが後から読み終わっても、最後に選�
   });
   const input = page.getByRole('textbox', { name: '入力（CSV）', exact: true });
   await expect(input).toHaveValue('name\tvalue\nnew\t2');
-  await page.evaluate(async () => {
-    (window as unknown as { finishCsvRead: () => void }).finishCsvRead();
-    /** 読み込み後の Promise と React の更新が処理されるまで待つ */
-    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-  });
+  await page.evaluate(() => (window as unknown as { finishCsvRead: () => void }).finishCsvRead());
+  /** 読み込み後の Promise と React の更新が処理されるまで待つ */
+  await settleRendering(page);
   await expect(input).toHaveValue('name\tvalue\nnew\t2');
   await expect(page.getByRole('group', { name: '変換の向き' }).getByRole('button', { name: 'CSV → JSON' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('combobox', { name: /区切り文字/ })).toHaveValue('\t');

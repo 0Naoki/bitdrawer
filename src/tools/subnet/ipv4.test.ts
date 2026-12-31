@@ -18,6 +18,12 @@ import { aggregateList, calculateVlsm, checkOverlapList } from './listCalculatio
 
 const ip = parseIpv4;
 
+/** 例外の文言を返す。例外にならなければ失敗させる */
+const messageOf = (run: () => unknown) => {
+  try { run(); } catch (e) { return (e as Error).message; }
+  throw new Error('エラーにならない');
+};
+
 describe('一覧の改行', () => {
   for (const newline of ['\n', '\r\n', '\r']) {
     it(`改行 ${JSON.stringify(newline)} で件数・行番号・重複・集約・VLSMを保つ`, () => {
@@ -95,10 +101,6 @@ describe('読めない行が多い一覧', () => {
   });
 
   it('読めない行の文言は、例外を投げる関数の文言と同じ（範囲の逆順・CIDR でない行・マスクの誤りを含む）', () => {
-    const messageOf = (run: () => unknown) => {
-      try { run(); } catch (e) { return (e as Error).message; }
-      throw new Error('エラーにならない');
-    };
     const aggregated = aggregateList(['10.0.0.9 - 10.0.0.1', '10.0.0.0 255.0.255.0', '010.0.0.1', '2001:db8::/129'].join('\n'));
     expect(aggregated.errors.items.map((error) => error.message)).toEqual([
       '開始アドレスが終了アドレスより後ろにあります',
@@ -144,10 +146,6 @@ describe('長い入力のエラー', () => {
 
   it('入力が文言の途中に入るエラーでも、抜粋にして後ろの理由を表示の上限で切らない', () => {
     const long = 'f'.repeat(100_000);
-    const messageOf = (run: () => unknown) => {
-      try { run(); } catch (e) { return (e as Error).message; }
-      throw new Error('エラーにならない');
-    };
     /** 表示の上限（MESSAGE_LIMIT の1,000単位）の内側に、理由の文言が残る */
     const group = messageOf(() => parseNetwork6(`1:2:3:4:5:6:7:${long}`));
     expect(group.length).toBeLessThan(2 * DETAIL_PREVIEW_LIMIT + 100);

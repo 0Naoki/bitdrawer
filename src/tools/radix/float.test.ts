@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fastestMs } from '../../timing.testing';
 import { evaluateFloat, floatParts, MAX_FLOAT_INPUT } from './float';
 
 describe('floatParts', () => {
@@ -91,11 +92,10 @@ describe('evaluateFloat：長い不正な入力', () => {
   });
 
   it('上限までの不正な入力も、すぐにエラーにする（桁数の2乗の時間をかけない）', () => {
-    const started = performance.now();
-    for (const s of ['1'.repeat(MAX_FLOAT_INPUT - 1) + 'x', `${'1'.repeat(MAX_FLOAT_INPUT - 6)} + 1x`, `${'1'.repeat(500)}.${'1'.repeat(498)}x`]) {
-      expect(() => evaluateFloat(s, 64)).toThrow('四則演算');
-    }
-    expect(performance.now() - started).toBeLessThan(100);
+    const inputs = ['1'.repeat(MAX_FLOAT_INPUT - 1) + 'x', `${'1'.repeat(MAX_FLOAT_INPUT - 6)} + 1x`, `${'1'.repeat(500)}.${'1'.repeat(498)}x`];
+    expect(fastestMs(() => {
+      for (const s of inputs) expect(() => evaluateFloat(s, 64)).toThrow('四則演算');
+    }, 100)).toBeLessThan(100);
   });
 
   it('整数・小数点で終わる数・小数点で始まる数も読む', () => {

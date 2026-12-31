@@ -1,5 +1,6 @@
-/** 検査の対象：logic.ts・validity.ts・chain.ts・fingerprints.ts・name.ts・pem.ts・extensions.ts（IPv6 の表記）（専用のテストファイルを置かないファイルも、ここでまとめて検査する） */
+/** 検査の対象：logic.ts・validity.ts・chain.ts・diagnostics.ts・fingerprints.ts・name.ts・pem.ts・extensions.ts（IPv6 の表記）（専用のテストファイルを置かないファイルも、ここでまとめて検査する） */
 import { describe, expect, it } from 'vitest';
+import { fastestMs } from '../../timing.testing';
 import { bytesToBase64 } from '../../lib/bytes';
 import { SMALL_INTEGER_BYTES, parseDer, readInteger } from '../../lib/crypto/asn1';
 import { ED25519, ENCODING_CA_PRINTABLE, ENCODING_LEAF, LEAF, LEAF_CSR, ROOT_CA, ROOT_CA_ROLLOVER } from './certificates.fixtures';
@@ -114,9 +115,9 @@ AAAA
   it('閉じていない BEGIN が多い大きな入力でも、すぐにエラーを返す（画面を固めない）', () => {
     /** BEGIN ごとに末尾まで読み直す実装では、この入力（約76万文字）に約8秒かかる */
     const many = '-----BEGIN CERTIFICATE-----\n'.repeat(20000) + 'A'.repeat(200000);
-    const start = performance.now();
-    expect(() => readPem(many)).toThrow('そろっていません');
-    expect(performance.now() - start).toBeLessThan(200);
+    expect(fastestMs(() => {
+      expect(() => readPem(many)).toThrow('そろっていません');
+    }, 200)).toBeLessThan(200);
   });
 
   it('閉じていない BEGIN の後ろに正しい証明書があっても、組がそろっていないことを伝える', () => {
@@ -311,21 +312,14 @@ describe('拡張の読み取り', () => {
     const list = extensions(Array.from({ length: COUNT }, () => extension(SAN, [0xff])));
     /** 未知の OID（1.2.<i>）は値を解読しないため、例外を作らない */
     const unknown = extensions(Array.from({ length: COUNT }, (_, i) => extension([0x2a, 0x80 | ((i >> 14) & 0x7f), 0x80 | ((i >> 7) & 0x7f), i & 0x7f], [0xff])));
-    const timeOf = (node: ReturnType<typeof extensions>) => {
-      const start = performance.now();
-      readExtensions(node);
-      return performance.now() - start;
-    };
-    /** 1回目は JIT のコンパイルを含むため、両方を1回ずつ読んでから測る */
-    timeOf(unknown);
-    timeOf(list);
-    const baseline = timeOf(unknown);
-    expect(timeOf(list)).toBeLessThan(baseline * 3 + 50);
+    /** 1回目は JIT のコンパイルを含むため、最も短い回どうしを比べる */
+    const baseline = fastestMs(() => readExtensions(unknown));
+    expect(fastestMs(() => readExtensions(list))).toBeLessThan(baseline * 3 + 50);
     const summary = readExtensions(list);
     expect(summary.extensions).toHaveLength(70_000);
     expect(summary.extensions[0]?.values).toEqual(['（読めない値：FF）']);
     expect(summary.extensions[1]?.values[0]).toContain('同じ拡張が重複しています');
-    /** 7万件の読み取りを5回するため、並行実行の負荷で vitest の既定（5秒）を超えることがある。判定は上の相対比較で行う */
+    /** 7万件の読み取りを7回するため、並行実行の負荷で vitest の既定（5秒）を超えることがある。判定は上の相対比較で行う */
   }, 30_000);
 
   it('同じ拡張が重複していたら、2つ目以降で SAN などを上書きしない', () => {
@@ -350,12 +344,12 @@ describe('巨大な整数', () => {
   it('長すぎる整数は、変換せずにすぐエラーにする', () => {
     const value = new Array(256 * 1024).fill(0x7f);
     const node = parseDer(new Uint8Array(tlv(0x02, value)));
-    const started = performance.now();
-    expect(() => readInteger(node, SMALL_INTEGER_BYTES)).toThrow('整数が長すぎます（8バイトまで）');
-    /** 上限内でも、長さに比例する時間で読む（2乗の時間がかかる読み方では、256KB で約24秒かかる） */
-    expect(readInteger(node, value.length) > 0n).toBe(true);
-    expect(performance.now() - started).toBeLessThan(2000);
-  });
+    expect(fastestMs(() => {
+      expect(() => readInteger(node, SMALL_INTEGER_BYTES)).toThrow('整数が長すぎます（8バイトまで）');
+      /** 上限内でも、長さに比例する時間で読む（2乗の時間がかかる読み方では、256KB で約24秒かかる） */
+      expect(readInteger(node, value.length) > 0n).toBe(true);
+    }, 2000)).toBeLessThan(2000);
+  }, 30_000);
 
   it('証明書のバージョンの欄の巨大な整数は、すぐに読めないと伝える', () => {
     const cert = new Uint8Array(tlv(0x30, tlv(0x30, tlv(0xa0, tlv(0x02, new Array(64 * 1024).fill(0x7f))))));
@@ -423,9 +417,9 @@ describe('名前の属性の数', () => {
     const rdn = (tag: number) => Array.from({ length: MAX_NAME_ATTRS }, (_, i) => attributeKey('2.5.4.3', tag, `cn${i}`, new Uint8Array([i & 0xff])));
     const a: ParsedName = { attrs: [], text: '', raw: new Uint8Array([1]), rdns: [rdn(12)] };
     const b: ParsedName = { attrs: [], text: '', raw: new Uint8Array([2]), rdns: [rdn(19).reverse()] };
-    const started = performance.now();
-    for (let i = 0; i < 100; i++) expect(sameName(a, b)).toBe(true);
-    expect(performance.now() - started).toBeLessThan(500);
+    expect(fastestMs(() => {
+      for (let i = 0; i < 100; i++) expect(sameName(a, b)).toBe(true);
+    }, 500)).toBeLessThan(500);
   });
 });
 

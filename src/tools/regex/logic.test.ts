@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fastestMs } from '../../timing.testing';
 import { evaluateRegex, isStoredFlags, MAX_MATCHES, MAX_OUTPUT, MAX_PATTERN, MAX_TEXT, type RegexInput } from './logic';
 import { limitMessage, MESSAGE_LIMIT } from '../../lib/text/textPreview';
 
@@ -134,15 +135,7 @@ describe('置換プレビュー', () => {
      * 経過時間そのものは PC の負荷で変わるため、同じ長さで置換記法のない文字列にかかる時間との比で確かめる
      * （負荷がかかれば両方が同じように遅くなる。2乗の計算量なら数百倍以上になる）
      */
-    const fastest = (replacement: string) => {
-      let best = Infinity;
-      for (let i = 0; i < 3; i++) {
-        const start = performance.now();
-        run({ pattern: '(?<x>a)', text: 'a', replacement });
-        best = Math.min(best, performance.now() - start);
-      }
-      return best;
-    };
+    const fastest = (replacement: string) => fastestMs(() => run({ pattern: '(?<x>a)', text: 'a', replacement }));
     const plain = fastest('x'.repeat(replacement.length));
     expect(fastest(replacement)).toBeLessThan(Math.max(plain, 5) * 50);
   }, 60_000);

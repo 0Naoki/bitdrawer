@@ -123,9 +123,10 @@ test('ツール検索：閉じると元の場所にフォーカスが戻り、�
 
 test('全ツールで、入力欄・ボタンなどに読み上げ用の名前が付いている', async ({ page }) => {
   const unnamed: Record<string, string[]> = {};
-  for (const [id] of TOOLS) {
+  for (const [id, title] of TOOLS) {
     await page.goto(`./#/${id}`);
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    /** 題名まで照合し、前のツールの画面を調べないようにする */
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
     const snapshot = await page.locator('main').ariaSnapshot();
     /** 名前のある要素は「- textbox "入力"」のように出る。名前がないものだけを拾う */
     const lines = snapshot

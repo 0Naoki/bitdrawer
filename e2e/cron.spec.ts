@@ -65,9 +65,9 @@ test('cron式：Quartz の第n曜日・月末・最も近い平日を読み下�
   await expect(runs(page).nth(3)).toContainText('2027-01-29 00:00:00（金）');
 
   await expression(page).fill('0 0 9 * * *');
-  await expect(page.getByRole('alert')).toHaveText('日と曜日のどちらか一方だけを ? にしてください');
+  await expect(page.locator('.error-box')).toHaveText('日と曜日のどちらか一方だけを ? にしてください');
   await expression(page).fill('0 0 9 * *');
-  await expect(page.getByRole('alert')).toContainText('6項目、または末尾に年を足した7項目です（5項目あります）');
+  await expect(page.locator('.error-box')).toContainText('6項目、または末尾に年を足した7項目です（5項目あります）');
 });
 
 test('cron式：EventBridge は cron(...) の書き方と年を読み、UTC の式を JST でも表示する', async ({ page }) => {
@@ -89,7 +89,7 @@ test('cron式：EventBridge は cron(...) の書き方と年を読み、UTC の�
   await expect(runs(page).nth(2)).toContainText('2027-02-28 21:00:00（日）');
 
   await expression(page).fill('@daily');
-  await expect(page.getByRole('alert')).toHaveText('@daily などのマクロは標準の cron と Kubernetes で使えます');
+  await expect(page.locator('.error-box')).toHaveText('@daily などのマクロは標準の cron と Kubernetes で使えます');
 });
 
 test('回帰：cron式：次回の実行日時（日本時間・ほかのタイムゾーンの列）を基準日時に貼り戻せる', CROSS_BROWSER, async ({ page }) => {
@@ -103,13 +103,13 @@ test('回帰：cron式：次回の実行日時（日本時間・ほかのタイ�
   expect(third).toBe('2026-10-06 18:00:00（火）');
   /** 日本時間の列：貼り戻すと、その次の実行が先頭になる */
   await base.fill((await runs(page).nth(2).getByRole('cell').first().textContent()) ?? '');
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.locator('.error-box')).toHaveCount(0);
   await expect(runs(page).nth(1).getByRole('cell').first()).toHaveText(third);
   /** UTC の列（オフセット付き）：同じ時刻として読む */
   await base.fill('2026-10-02 12:00');
   await expect(runs(page).nth(2).getByRole('cell').nth(1)).toHaveText('2026-10-05 09:00:00 +00:00（月）');
   await base.fill('2026-10-05 09:00:00 +00:00（月）');
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.locator('.error-box')).toHaveCount(0);
   await expect(runs(page).nth(1).getByRole('cell').first()).toHaveText(third);
 });
 
@@ -124,7 +124,7 @@ test('cron式：Kubernetes の単一値からの間隔を計算し、形式を�
   await expect(page.getByRole('button', { name: 'Kubernetes', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(runs(page).nth(1)).toContainText('2026-10-02 09:05:00（金）');
   await page.getByRole('button', { name: '標準（5項目）', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('5-59/15');
+  await expect(page.locator('.error-box')).toContainText('5-59/15');
 });
 
 test('cron式：基準日時を消すと、止まっていた時刻ではなく現在時刻から次回の実行日時を計算する', async ({ page }) => {
@@ -144,22 +144,21 @@ test('cron式：基準日時を消すと、止まっていた時刻ではなく�
 
 test('cron式：意味と次回の実行日時を JST で表示し、式を読むタイムゾーンを切り替えられる', CROSS_BROWSER, async ({ page }) => {
   await page.goto('./#/cron');
-  await page.getByRole('textbox', { name: 'cron式', exact: true }).fill('0 9 * * 1-5');
+  await expression(page).fill('0 9 * * 1-5');
   await page.getByRole('textbox', { name: '基準日時', exact: true }).fill('2026-10-02 12:00');
   await expect(page.getByText('毎週月〜金曜日 09:00', { exact: true })).toBeVisible();
-  const runs = page.getByRole('table', { name: '次回の実行日時' });
-  await expect(runs.getByRole('row').nth(1)).toContainText('2026-10-05 09:00:00（月）');
+  await expect(runs(page).nth(1)).toContainText('2026-10-05 09:00:00（月）');
 
   await page.getByLabel('式を読むタイムゾーン', { exact: true }).selectOption('UTC');
-  await expect(runs.getByRole('row').nth(1)).toContainText('2026-10-02 18:00:00（金）');
-  await expect(runs.getByRole('row').nth(1)).toContainText('2026-10-02 09:00:00');
+  await expect(runs(page).nth(1)).toContainText('2026-10-02 18:00:00（金）');
+  await expect(runs(page).nth(1)).toContainText('2026-10-02 09:00:00');
 
-  await page.getByRole('group', { name: '形式' }).getByRole('button', { name: 'EventBridge', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('6項目');
-  await page.getByRole('textbox', { name: 'cron式', exact: true }).fill('0 0 31 2 ? *');
+  await selectDialect(page, 'EventBridge');
+  await expect(page.locator('.error-box')).toContainText('6項目');
+  await expression(page).fill('0 0 31 2 ? *');
   await expect(page.getByText('式を読むタイムゾーンでの基準日時の年から200年後の年末までの範囲に、この式の実行日時が見つかりません', { exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('textbox', { name: 'cron式', exact: true })).toHaveValue('0 0 31 2 ? *');
+  await expect(expression(page)).toHaveValue('0 0 31 2 ? *');
 });
 
 test('cron式：頻度と時刻を選んで式を組み立て、今の形式の書き方で式の欄に入れる', CROSS_BROWSER, async ({ page }) => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fastestMs } from '../../timing.testing';
 import { isIpv6Text } from './addressRange';
 import { parseCidrList } from './ipv4';
 import {
@@ -224,9 +225,8 @@ describe('一覧（重複チェック・分割・集約）', () => {
   it('回帰：区切りの記号が多く並んだ長い行でも、すぐにエラーを返す（入力長の2乗の時間をかけない）', () => {
     /** 値に区切りの記号も含めていたため、どこで区切るかを総当たりし、4万字で約0.8秒、12万字で約8秒かかっていた */
     const line = `:${'-'.repeat(120_000)} a b`;
-    const start = performance.now();
+    expect(fastestMs(() => aggregate6(line), 200)).toBeLessThan(200);
     const r = aggregate6(line);
-    expect(performance.now() - start).toBeLessThan(200);
     expect(r.cidrs).toEqual([]);
     expect(r.errors).toHaveLength(1);
   });

@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { bytesToBase64, toHex } from '../../lib/bytes';
 import { Md5, digest, hmac, hmacKeyBytes, md5Chunked, sameHash, surrogateWarning, utf8 } from './logic';
@@ -56,16 +57,17 @@ describe('大きなデータの MD5', () => {
   it('分割して渡しても一度に渡したときと同じ', () => {
     const data = utf8('x'.repeat(1000) + 'あいう'.repeat(200));
     const whole = toHex(md5(data));
-    for (let t = 0; t < 50; t++) {
+    /** 1回に渡す長さを変えながら渡し、残りは最後にまとめて渡す。失敗したときは、表示された seed と path を fc.assert の引数に足すと同じ入力で再現できる */
+    fc.assert(fc.property(fc.array(fc.integer({ min: 0, max: 129 }), { maxLength: 50 }), (sizes) => {
       const h = new Md5();
       let off = 0;
-      while (off < data.length) {
-        const size = Math.floor(Math.random() * 130);
+      for (const size of sizes) {
         h.update(data.subarray(off, off + size));
         off += size;
       }
+      h.update(data.subarray(off));
       expect(toHex(h.digest())).toBe(whole);
-    }
+    }));
   });
 
   it('4MB 単位の逐次計算でも結果が同じで、進捗を報告する', async () => {

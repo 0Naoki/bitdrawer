@@ -1,8 +1,10 @@
 /**
- * 回帰テストとして残す検証。
+ * 回帰テストとして残す検証（docs/TESTING.md の「既知不具合を守るテスト」で、このファイルが担当）。
+ * テストを移動・統合するときは、ここに挙げた入力とアサーションを削らずに引き継ぐ。
+ *
  * - [R060] オフライン：全ツールの表示、本文・ヘッダの改ざんの拒否、配置先の登録・キャッシュだけの全消去、マニフェストの読み込み。
  */
-import type { Page } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 import { CROSS_BROWSER } from './tags';
 import { clickClearAll, TOOLS } from './app';
@@ -20,15 +22,27 @@ async function ready(page: Page) {
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
 }
 
+/**
+ * オフラインにして再読み込みし、SWの保存版の応答ヘッダを返す。
+ * setOffline がSWの通信に届く前の再読み込みにはオンラインの応答が返るため、保存版だけに付く nosniff を確かめられるまで読み直す
+ */
+async function reloadOffline(page: Page, context: BrowserContext): Promise<Record<string, string>> {
+  await context.setOffline(true);
+  let headers: Record<string, string> = {};
+  await expect.poll(async () => {
+    headers = (await page.reload())?.headers() ?? {};
+    return headers['x-content-type-options'];
+  }).toBe('nosniff');
+  return headers;
+}
+
 test('オフラインで、まだ開いていない全ツールとライセンスを表示できる', CROSS_BROWSER, async ({ page, context, browserName }) => {
   /** FirefoxのsetOfflineはSW内の取得まで止めず、実際にはオンライン応答で合格してしまう。 */
   test.skip(browserName === 'firefox', 'PlaywrightのFirefoxではsetOfflineがSW内のfetchを止めないため、実機のネットワーク切断で確認する');
   /** 全ツールを順に開くため、並列実行の負荷で既定の30秒に近づく（WebKitの16並列で20〜31秒かかった）。 */
   test.setTimeout(60_000);
   await ready(page);
-  await context.setOffline(true);
-  const offlineResponse = await page.reload();
-  expect(offlineResponse?.headers()['x-content-type-options']).toBe('nosniff');
+  await reloadOffline(page, context);
   /** 共有リンクに付く追跡用のクエリがあっても開ける */
   await page.goto('./?utm_source=share');
   await expectHome(page);
@@ -68,9 +82,8 @@ test('本文が同じでも、キャッシュに足されたRefreshヘッダを�
     headers.set('Refresh', '0; url=/tampered/');
     await cache.put(url, new Response(await response.arrayBuffer(), { headers }));
   });
-  await context.setOffline(true);
-  const response = await page.reload();
-  expect(response?.headers()['refresh']).toBeUndefined();
+  const headers = await reloadOffline(page, context);
+  expect(headers['refresh']).toBeUndefined();
   await expectHome(page);
 });
 

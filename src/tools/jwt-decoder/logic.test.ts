@@ -1,5 +1,6 @@
 /** 検査の対象：logic.ts・diagnostics.ts（専用のテストファイルを置かないファイルも、ここでまとめて検査する） */
 import { describe, expect, it } from 'vitest';
+import { fastestMs } from '../../timing.testing';
 import { claimRows, decodeJwe, judgeJwt, parseJwt } from './logic';
 import { headerWarnings, timeClaimTypeWarnings } from './diagnostics';
 import { base64Url, decodeJwt } from './tokens.fixtures';
@@ -47,14 +48,13 @@ describe('整形結果の大きさ', () => {
     /** 200段の配列の中に10万個の 0（約20万単位）。整形すると、インデントで約4,000万単位になる */
     const json = `{"sub":9007199254740993,"x":${'['.repeat(200)}${Array(100_000).fill('0').join(',')}${']'.repeat(200)}}`;
     const long = tokenWith(json);
-    const started = performance.now();
+    expect(fastestMs(() => decodeJwt(long, 0), 3000)).toBeLessThan(3000);
     const r = decodeJwt(long, 0);
-    expect(performance.now() - started).toBeLessThan(3000);
     expect(r.payloadJson).toBe(json);
     expect(r.warnings).toContain('ペイロード：整形すると大きくなりすぎるため、デコードしたテキストをそのまま表示しています');
     /** 構文木は読めているので、クレームは元の表記のまま表示する */
     expect(r.claims.find((c) => c.name === 'sub')?.value).toBe('9007199254740993');
-  });
+  }, 30_000);
 });
 
 describe('クレームと時刻の元の表記', () => {

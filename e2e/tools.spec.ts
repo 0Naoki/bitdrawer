@@ -1,4 +1,6 @@
 /**
+ * ツール別の spec がない画面（JSON整形・和暦・テキスト差分・UUID）の E2E。
+ *
  * 回帰テストとして残す検証（docs/TESTING.md の「既知不具合を守るテスト」で、このファイルが担当）。
  * テストを移動・統合するときは、ここに挙げた入力とアサーションを削らずに引き継ぐ。
  *
@@ -51,8 +53,6 @@ test('UUID：v6 の時刻・時刻なし・解析未対応を区別し、不完�
   await input.fill('550e8400-e29b-81d4-a716-446655440000');
   await expect(time).toContainText('この形式の時刻解析には未対応です');
 });
-
-/** ツール別の spec がない画面（JSON整形・和暦・テキスト差分・UUID）の E2E */
 
 test('JSON整形で値が変わらない', async ({ page }) => {
   await page.goto('./#/json');

@@ -7,6 +7,7 @@
  * - [R027] 独自休日の診断：読めない項目を件数と1件の長さで制限し、行番号・総件数・元の長さを返すこと。CRLF・LF・CR とその混在を行の区切りにし、行番号を元の行に合わせること
  */
 import { describe, expect, it } from 'vitest';
+import { fastestMs } from '../../timing.testing';
 import { formatYmd } from '../../lib/time/date';
 import { LINE_BREAK_CASES, withValues } from '../../lib/text/lines.fixtures';
 import { holidaysOfYear } from './holidays';
@@ -137,15 +138,19 @@ describe('独自休日の入力', () => {
     /** サロゲートペアの途中で切らない */
     const emoji = parseExtraHolidays('a'.repeat(MAX_INVALID_PREVIEW - 1) + '😀');
     expect(emoji.invalid[0]?.text).toBe('a'.repeat(MAX_INVALID_PREVIEW - 1));
-    /** 入力のたびに画面の側で読むため、読めない項目が多くても止まらない（項目ごとに例外を作ると約1秒かかっていた） */
+    /**
+     * 入力のたびに画面の側で読むため、読めない項目が多くても止まらない（項目ごとに例外を作ると約1秒かかっていた）。
+     * 経過時間そのものは PC の負荷で変わるため、同じ件数の読める日付にかかる時間との比で確かめる（例外を作ると約5倍になる）
+     */
     const manyText = Array.from({ length: 100_000 }, (_, i) => `bad${i}`).join('\n');
-    const started = performance.now();
+    const readableText = Array.from({ length: 100_000 }, (_, i) => `${1900 + (i % 200)}-01-${String(1 + (i % 28)).padStart(2, '0')}`).join('\n');
+    const readable = fastestMs(() => parseExtraHolidays(readableText));
+    expect(fastestMs(() => parseExtraHolidays(manyText))).toBeLessThan(readable * 2 + 50);
     const many = parseExtraHolidays(manyText);
-    expect(performance.now() - started).toBeLessThan(500);
     expect(many.invalidCount).toBe(100_000);
     expect(many.invalid).toHaveLength(MAX_INVALID_SHOWN);
     expect(many.invalid.at(-1)).toEqual({ line: MAX_INVALID_SHOWN, text: `bad${MAX_INVALID_SHOWN - 1}`, length: `bad${MAX_INVALID_SHOWN - 1}`.length, chars: `bad${MAX_INVALID_SHOWN - 1}`.length });
-  });
+  }, 30_000);
 
   it('回帰：読めない項目の文言は総件数を先頭に置き、表示・読み上げで後ろを切っても件数が残る', () => {
     /** 末尾に「ほか N 件」を付けると、読み上げ（256単位）や表示（1,000単位）で切ったときに総件数が消える */
@@ -165,9 +170,9 @@ describe('独自休日の入力', () => {
 describe('営業日計算', () => {
   it('独自休日が大量にあっても、日数と件数の積に比例する時間にならない', () => {
     const cal = { ...DEFAULT_CALENDAR, holidays: false, extra: [...Array(100_000).fill('2099-12-31'), '2000-01-04'] };
-    const start = performance.now();
-    const r = countBusinessDays({ y: 1980, m: 1, d: 1 }, { y: 2009, m: 12, d: 31 }, cal);
-    expect(performance.now() - start).toBeLessThan(1000);
+    const count = () => countBusinessDays({ y: 1980, m: 1, d: 1 }, { y: 2009, m: 12, d: 31 }, cal);
+    expect(fastestMs(count, 1000)).toBeLessThan(1000);
+    const r = count();
     expect(r.calendar).toBe(10958);
     expect(dayInfo({ y: 2000, m: 1, d: 4 }, cal)).toEqual({ business: false, reason: '独自休日' });
     expect(dayInfo({ y: 2000, m: 1, d: 5 }, cal).business).toBe(true);

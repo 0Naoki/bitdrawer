@@ -19,8 +19,6 @@ describe('ドキュメントとコードの対応', () => {
     expect(names).toEqual(tools.map((t) => t.name));
   });
 
-  /** INPUT_TOOLS はツールの一覧（src/toolCatalog.ts）の `savesInput` から作るため、一覧にない ID を指すことはない */
-
   it('入力を保存しないツール（INPUT_TOOLS にないツール）が、USAGE と SECURITY の「保存しません」の文に載っている', () => {
     /** INPUT_TOOLS のツールの入力は sessionStorage に残るため、残さないツールを文書から漏らすと、利用者が保存されると誤解する */
     const saved = new Set<string>(INPUT_TOOLS);

@@ -1,5 +1,5 @@
 /**
- * 検査の対象：parse.ts・describe.ts・nextRuns.ts（このツールに logic.ts はない）（専用のテストファイルを置かないファイルも、ここでまとめて検査する）
+ * 検査の対象：parse.ts・describe.ts・nextRuns.ts・build.ts（このツールに logic.ts はない）（専用のテストファイルを置かないファイルも、ここでまとめて検査する）
  *
  * 回帰テストとして残す検証（docs/TESTING.md の「既知不具合を守るテスト」で、このファイルが担当）。
  * テストを移動・統合するときは、ここに挙げた入力とアサーションを削らずに引き継ぐ。
@@ -9,6 +9,7 @@
  */
 import { buildCron, type CronSpec } from './build';
 import { describe, expect, it } from 'vitest';
+import { fastestMs } from '../../timing.testing';
 import { formatInZone } from '../../lib/time/dateTimeFormat';
 import { parseDateTime } from '../../lib/time/dateTimeInput';
 import { limitMessage } from '../../lib/text/textPreview';
@@ -265,10 +266,10 @@ describe('nextRuns', () => {
 
     it('回帰：全候補が飛ばされる式でも、候補ごとに変換を試さずに短い時間で探し終える', () => {
       /** 2時台の毎秒 × 3月第2日曜は、米国の夏時間の開始（02:00 → 03:00）と重なり、200年分の約72万候補がすべて存在しない（候補ごとに変換を試すと数十秒かかる） */
-      const started = performance.now();
-      expect(nextRuns(parseCron('* * 2 ? 3 SUN#2', 'quartz'), NY, at('2026-01-01T00:00:00Z'), 5)).toEqual([]);
-      expect(performance.now() - started).toBeLessThan(3_000);
-    });
+      expect(fastestMs(() => {
+        expect(nextRuns(parseCron('* * 2 ? 3 SUN#2', 'quartz'), NY, at('2026-01-01T00:00:00Z'), 5)).toEqual([]);
+      }, 3_000)).toBeLessThan(3_000);
+    }, 30_000);
 
     it('飛ばされる区間の長さはゾーンごとに求め、区間の後の実在する時刻は実行する', () => {
       const iso = (expr: string, zone: string, from: string, count: number) =>
@@ -418,12 +419,12 @@ describe('cronWarnings', () => {
 
 describe('Date の上限の近くの探索', () => {
   it('Date で表せる範囲を超えたら、範囲外の候補を試し続けずに探索を終える', () => {
-    const started = performance.now();
-    /** 日が13日か月曜日（標準の cron は OR）。+275760-09-12 は月曜日ではないため、上限の 09-13 00:00 だけが実行時刻になる */
-    const runs = nextRuns(parseCron('* * 13 * 1', 'unix'), 'UTC', Date.parse('+275760-09-12T23:58:00Z'), 5);
-    expect(runs.map((ms) => new Date(ms).toISOString())).toEqual(['+275760-09-13T00:00:00.000Z']);
     /** 範囲外の候補を200年分（数千万回）試し続けると、数十秒以上かかる */
-    expect(performance.now() - started).toBeLessThan(1000);
+    expect(fastestMs(() => {
+      /** 日が13日か月曜日（標準の cron は OR）。+275760-09-12 は月曜日ではないため、上限の 09-13 00:00 だけが実行時刻になる */
+      const runs = nextRuns(parseCron('* * 13 * 1', 'unix'), 'UTC', Date.parse('+275760-09-12T23:58:00Z'), 5);
+      expect(runs.map((ms) => new Date(ms).toISOString())).toEqual(['+275760-09-13T00:00:00.000Z']);
+    }, 1000)).toBeLessThan(1000);
   });
 
   it('タイムゾーンのずれで上限を超える壁時計も、範囲外として探索を終える', () => {
