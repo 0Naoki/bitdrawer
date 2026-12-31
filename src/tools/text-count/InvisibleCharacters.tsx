@@ -18,7 +18,7 @@ export function InvisibleCharacters({ result, input }: { result: InvisibleInspec
         <Stat label="CR" value={formatNumber(result.newlines.cr)} note="CRLFに含まれるCRを除く" />
       </div>
       {result.mixedNewlines && <Notice tone="warn" as="p">CRLF・LF・CRのうち、複数の改行コードが混在しています。</Notice>}
-      <h3>文字の見える化</h3>
+      <h3 className="sub-title">文字の見える化</h3>
       <p className="hint">表示だけを [SP]・[TAB]・[NBSP]・[ZWSP] などに置き換えます。元の入力は変更しません。</p>
       <pre className="code code-pre invisible-preview" role="region" aria-label="不可視文字の可視化" tabIndex={0}>
         {result.preview.map((part, index) => part.marker ? (
@@ -26,7 +26,7 @@ export function InvisibleCharacters({ result, input }: { result: InvisibleInspec
         ) : <Fragment key={index}>{part.text}</Fragment>)}
       </pre>
       {result.previewTruncated && <p className="hint">可視化は先頭{formatNumber(INVISIBLE_PREVIEW_LENGTH)}文字相当までです。集計・検出位置は全文を対象にしています。</p>}
-      <h3>種類別の集計</h3>
+      <h3 className="sub-title">種類別の集計</h3>
       {result.kindCount === 0 ? <p className="hint">空白・改行・検査対象の不可視文字は見つかりませんでした。</p> : <>
         <div className="table-scroll">
           <table className="line-table" aria-label="不可視文字の種類別集計">
@@ -41,7 +41,7 @@ export function InvisibleCharacters({ result, input }: { result: InvisibleInspec
         <DiagnosticOutput input={input} kind="invisibleKinds" label="不可視文字の種類別集計" />
       </>}
       {result.occurrenceCount > 0 && <>
-        <h3>タブ・特殊な空白・制御文字などの出現位置</h3>
+        <h3 className="sub-title">タブ・特殊な空白・制御文字などの出現位置</h3>
         <p className="hint">通常の半角・全角スペースとCRLF・LF・CRの改行は、この一覧には含めません。</p>
         <div className="table-scroll">
           <table className="line-table" aria-label="不可視文字の出現位置">

@@ -142,7 +142,9 @@ test('営業日計算：独自休日が上限を超えたら計算せずに知�
   await expect(page.getByLabel('開始日', { exact: true })).toBeVisible();
   /** 上限（50万単位）を超える長さ。1行11単位で45,455行 */
   await pasteLargeInput(page, '会社独自の休日（1行に1日付）', '2026-01-01\n'.repeat(45_455));
-  await expect(page.getByText('会社独自の休日が長すぎるため、計算できません（上限は500,000単位）。', { exact: false })).toBeVisible();
+  /** 本文だけを探す。読み上げ用の領域（main の外）には、エラーが消えた後も最後に読んだ文言が残るため */
+  const tooLong = page.locator('main').getByText('会社独自の休日が長すぎるため、計算できません（上限は500,000単位）。', { exact: false });
+  await expect(tooLong).toBeVisible();
   await expect(page.getByText('（上限を超えています）', { exact: false })).toBeVisible();
   /** 独自休日を無視した期間の結果を出さない */
   await expect(page.getByLabel('開始日', { exact: true })).toHaveCount(0);
@@ -154,5 +156,5 @@ test('営業日計算：独自休日が上限を超えたら計算せずに知�
   await page.getByRole('button', { name: '全文を編集', exact: true }).click();
   await page.getByRole('textbox', { name: '会社独自の休日（1行に1日付）', exact: true }).fill('2026-01-01');
   await expect(page.getByLabel('開始日', { exact: true })).toBeVisible();
-  await expect(page.getByText('会社独自の休日が長すぎる', { exact: false })).toHaveCount(0);
+  await expect(tooLong).toHaveCount(0);
 });

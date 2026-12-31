@@ -26,7 +26,8 @@ export async function serveStyleBuild(dir) {
 /** 初期状態をサンプル投入前に記録し、その後のサンプルと切り替えも別のキーで残す。 */
 export async function captureStyleStates(page, name, capture, ignore) {
   const states = { [`${name} 初期`]: await page.evaluate(capture, ignore) };
-  const sample = page.getByRole('button', { name: 'サンプル', exact: true });
+  /** 「不可視文字のサンプル」のように、前に説明が付くものも押す */
+  const sample = page.getByRole('button', { name: /サンプル$/ });
   if (await sample.count()) {
     await sample.first().click();
     await page.waitForTimeout(800);

@@ -3,8 +3,8 @@
    ========================================================= */
 .notice {
   padding: 10px 14px;
-  border-radius: var(--radius);
-  font-size: 14px;
+  border-radius: var(--radius-lg);
+  font-size: var(--font-md);
 }
 
 .notice.good {

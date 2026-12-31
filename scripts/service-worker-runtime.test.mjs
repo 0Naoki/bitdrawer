@@ -2,18 +2,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
-import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { webcrypto } from 'node:crypto';
 import { writeServiceWorker } from './service-worker-build.mjs';
+import { temporaryDirectory } from './test-fixtures.mjs';
 
 async function environment(t) {
-  const directory = await mkdtemp(join(tmpdir(), 'bitdrawer-sw-runtime-'));
-  t.after(() => rm(directory, { recursive: true, force: true }));
+  const { root: directory, write } = temporaryDirectory(t);
   const html = '<!doctype html><title>offline</title>';
-  await writeFile(join(directory, 'index.html'), html);
-  await writeFile(join(directory, 'app.js'), 'self.original = true;');
+  write('index.html', html);
+  write('app.js', 'self.original = true;');
   await writeServiceWorker(process.cwd(), directory);
   const storage = new Map();
   const scope = 'https://example.test/app/';

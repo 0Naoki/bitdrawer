@@ -8,20 +8,14 @@
   min-height: 360px;
   padding: 12px;
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: var(--font-sm);
   line-height: 1.55;
   color: var(--text);
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
   resize: vertical;
   tab-size: 2;
-}
-
-.code:focus,
-.input:focus {
-  outline: 2px solid var(--accent-soft);
-  border-color: var(--accent);
 }
 
 .code-short {
@@ -39,4 +33,11 @@
 
 .code-mid {
   min-height: 200px;
+}
+
+/* 入力の拡大を防ぐ大きさ（forms.css の .input と同じ）。pre の出力は入力できないため、そのままにする */
+@media (max-width: 760px) {
+  textarea.code {
+    font-size: var(--font-lg);
+  }
 }

@@ -31,6 +31,7 @@ type FileLoaderOptions<T> = {
  * @typeParam T - decode が返す値の型。
  * @returns `pick`（選んだファイルを読み込む）、`cancel`（進行中の読み込みを捨てる。文言は残す）、
  *   `clear`（読み込みを捨て、文言も消す）、`loading`（読み込み中）、`error`（表示する文言。なければ空文字）。
+ *   `loading` と `error` は FileLoadStatus（src/components/FileLoadStatus.tsx）で表示する。
  *   `cancel`・`clear` は描画のたびに変わらない。
  */
 export function useFileLoader<T>(options: FileLoaderOptions<T>) {

@@ -1,5 +1,5 @@
 import { Suspense, useEffect } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { ToolNameContext } from '../components/ToolShell';
 import { findTool } from '../registry';

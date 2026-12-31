@@ -22,20 +22,6 @@ export async function paste(target: Locator, text: string, selection?: [number, 
   );
 }
 
-/** 画像（テキストを含まないデータ）の貼り付けを再現する。入力欄の全体を選択してから貼り付ける */
-export async function pasteImageOverAll(target: Locator): Promise<void> {
-  await target.evaluate(async (element: HTMLTextAreaElement) => {
-    element.setSelectionRange(0, element.value.length);
-    const clipboardData = new DataTransfer();
-    clipboardData.items.add(new File([new Uint8Array([0])], 'image.png', { type: 'image/png' }));
-    const event = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
-    Object.defineProperty(event, 'clipboardData', { value: clipboardData });
-    element.dispatchEvent(event);
-    /** 貼り付けで入力が変わるなら反映されるまで待つ（変わらないことを確かめるため） */
-    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-  });
-}
-
 /** 大容量の貼り付けを、OS のクリップボードを変更せずに再現する。 */
 export async function pasteLargeInput(page: Page, label: string, text: string) {
   await paste(page.getByRole('textbox', { name: label, exact: true }), text);

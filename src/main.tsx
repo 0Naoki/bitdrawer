@@ -2,7 +2,7 @@
 import './trustedTypes';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { HashRouter } from 'react-router-dom';
+import { HashRouter } from 'react-router';
 import { App } from './App';
 import { LaunchNotice } from './app/LaunchNotice';
 import { registerOffline } from './lib/offline/register';

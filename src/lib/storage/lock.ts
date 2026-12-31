@@ -20,12 +20,11 @@ type Outcome<T> = { ok: true; value: T } | { ok: false; error: unknown };
  * コールバックから投げた例外を、返す Promise を reject するだけでなく、捕まえていない例外としても報告するため。
  * 呼び出し側から見た結果（例外なら reject）は変わらない。
  *
- * @param operation - ロック取得後に実行する同期処理。
- * @param fallback - ロックが利用できないときに許可する処理。
+ * @param operation - ロックを取得してから実行する同期処理。ロックが利用できない環境では、ロックを取らずに実行する。
  */
-export async function withStorageLock<T>(operation: () => T, fallback: () => T): Promise<T> {
+export async function withStorageLock<T>(operation: () => T): Promise<T> {
   const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
-  if (!locks) return fallback();
+  if (!locks) return operation();
   const outcome = await locks.request(STORAGE_LOCK, (): Outcome<T> => {
     try {
       return { ok: true, value: operation() };

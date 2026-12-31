@@ -22,6 +22,7 @@ export function OverlapCheck() {
   return (
     <>
       <LargeTextInput limit={MAX_CALCULATION_INPUT}
+        title="CIDR の一覧（1行に1つ。後ろに名前を書けます）"
         label="CIDR の一覧（1行に1つ。後ろに名前を書けます）"
         className="code code-mid"
         value={text}
@@ -30,7 +31,7 @@ export function OverlapCheck() {
       />
       <CalculationStatus {...calculation} />
       {result && <Errors errors={result.errors.items} total={result.errors.total} />}
-      {/** 数万行の一覧でも画面が重くならないよう、エラーと同じく先頭20件だけ表示する */}
+      {/** 数万行の一覧でも画面が重くならないよう、エラーと同じく先頭 MAX_LIST_MESSAGES 件だけ表示する */}
       {warnings?.shown.map((w) => (
         <Notice key={`${w.line}:${w.message}`} tone="warn" message={`${w.line}行目：${w.message}`} />
       ))}

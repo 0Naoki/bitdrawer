@@ -6,16 +6,31 @@
  * - [R055] 省略された文字診断・不可視文字の集計・位置を全件コピー・保存し、入力変更後に旧結果を操作できない。
  * - [R051] 不完全なサロゲート × CR・LF・CRLF × 改行の数え方：別の行の文字を結合せず、行別の UTF-8 バイト数と設定した改行分を足した値が全体と一致する（あわせて `src/tools/text-count/logic.test.ts`）
  */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { CROSS_BROWSER } from './tags';
-import { paste, pasteImageOverAll, pasteLargeInput } from './paste';
+import { paste, pasteLargeInput } from './paste';
 import { downloadedText, pickFile } from './files';
 import { captureClipboard, copiedText, copiedLines } from './clipboard';
+import { settleRendering } from './app';
 
 /** 文字数・不可視文字・桁あふれの表示を切り替える */
 async function selectCountView(page: Page, name: '文字数' | '不可視文字' | '桁あふれ') {
   await page.getByRole('group', { name: '表示する内容', exact: true }).getByRole('button', { name, exact: true }).click();
+}
+
+/** 画像（テキストを含まないデータ）の貼り付けを再現する。入力欄の全体を選択してから貼り付ける */
+async function pasteImageOverAll(target: Locator): Promise<void> {
+  await target.evaluate((element: HTMLTextAreaElement) => {
+    element.setSelectionRange(0, element.value.length);
+    const clipboardData = new DataTransfer();
+    clipboardData.items.add(new File([new Uint8Array([0])], 'image.png', { type: 'image/png' }));
+    const event = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'clipboardData', { value: clipboardData });
+    element.dispatchEvent(event);
+  });
+  /** 貼り付けで入力が変わるなら反映されるまで待つ（変わらないことを確かめるため） */
+  await settleRendering(target.page());
 }
 
 test('文字数：表示量を抑えても入力全文と診断を保持し、文字の形を追加表示できる', CROSS_BROWSER, async ({ page }) => {
@@ -277,10 +292,8 @@ test('不可視文字：古いファイルの読み込みで、新しい入力�
   });
   await expect(page.getByRole('textbox', { name: 'テキスト', exact: true })).toHaveValue('new\u200b');
   await page.getByRole('button', { name: 'クリア', exact: true }).click();
-  await page.evaluate(async () => {
-    (window as Window & { finishCountRead?: () => void }).finishCountRead?.();
-    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-  });
+  await page.evaluate(() => (window as Window & { finishCountRead?: () => void }).finishCountRead?.());
+  await settleRendering(page);
   await expect(page.getByRole('textbox', { name: 'テキスト', exact: true })).toHaveValue('');
   await expect(page.getByRole('table', { name: '不可視文字の種類別集計' })).toHaveCount(0);
 });

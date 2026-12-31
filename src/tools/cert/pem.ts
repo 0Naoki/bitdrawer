@@ -12,7 +12,8 @@ export const MAX_PEM_BLOCKS = 64;
 
 export type DerItem = { type: string; der: Uint8Array };
 
-const PRIVATE_KEY_ERROR = '秘密鍵が含まれています。秘密鍵は貼り付けないでください（解析も保存もしていません）';
+/** 秘密鍵を断る文言（画面の警告でも使う） */
+export const PRIVATE_KEY_ERROR = '秘密鍵が含まれています。秘密鍵は貼り付けないでください（解析も保存もしていません）';
 
 const SUPPORTED_PEM = ['CERTIFICATE', 'X509 CERTIFICATE', 'TRUSTED CERTIFICATE', 'CERTIFICATE REQUEST', 'NEW CERTIFICATE REQUEST'];
 

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 /** ビルド結果を変える入力。テスト専用のファイルは配信対象にならないため除外する。 */
 const BUILD_INPUTS = ['src', 'public', 'index.html', 'vite.config.ts', 'csp.config.ts', 'scripts/third-party-licenses.mjs', 'scripts/service-worker-build.mjs', 'tsconfig.sw.json', 'tsconfig.json', 'package.json', 'package-lock.json'];
-const TEST_ONLY = /\.(?:test|testing|fixtures)\.ts$|[\\/]fixtures\.ts$/;
+const TEST_ONLY = /\.(?:test|testing|fixtures)\.ts$/;
 
 /** 配信対象のファイルのうち、いちばん新しい更新時刻を調べる。 */
 function newest(path) {

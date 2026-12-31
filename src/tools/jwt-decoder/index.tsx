@@ -38,6 +38,7 @@ import { SAMPLE_SECRET, SAMPLE_TOKEN } from './sample';
 import { OpenInToolButton } from '../../components/OpenInToolButton';
 import { MAX_CALCULATION_INPUT } from '../../lib/worker/calculationLimits';
 import { ClippedText } from '../../components/ClippedText';
+import { InputActions } from '../../components/InputActions';
 
 export default function JwtDecoder() {
   /** トークンは機密情報になり得るため、どこにも保存しない（useInput を使わず、メモリ内だけで持つ） */
@@ -53,13 +54,18 @@ export default function JwtDecoder() {
     <ToolShell
       description="中身を表示し、秘密鍵（HS256 など）か公開鍵（RS256・ES256 など）を入力すると署名を検証します。トークンと鍵はブラウザ内でのみ処理され、保存もされません。"
     >
-      <Pane title="トークン" actions={
-        <button type="button" className="btn btn-ghost" onClick={() => replaceToken(SAMPLE_TOKEN)}>
-          サンプル
-        </button>
-      }>
-        <LargeTextInput limit={MAX_CALCULATION_INPUT} label="トークン" className="code code-short" value={token} onChange={setToken} resetKey={tokenRevision} placeholder="eyJhbGciOi...（Bearer 付きでも可）" />
-      </Pane>
+      <LargeTextInput limit={MAX_CALCULATION_INPUT}
+        title="トークン"
+        actions={
+          <InputActions onSample={() => replaceToken(SAMPLE_TOKEN)} />
+        }
+        label="トークン"
+        className="code code-short"
+        value={token}
+        onChange={setToken}
+        resetKey={tokenRevision}
+        placeholder="eyJhbGciOi...（Bearer 付きでも可）"
+      />
 
       {token !== '' && calculation.state !== 'done' && <CalculationStatus {...calculation} />}
 
@@ -110,12 +116,12 @@ function Decoded({ parsed, verification }: { parsed: JwtDisplay; verification: V
       ))}
 
       {data.timeClaims.length > 0 && (
-        <table className="kv">
-          <tbody>
+        <table className="kv kv-stacked" role="table">
+          <tbody role="rowgroup">
             {data.timeClaims.map((c) => (
-              <tr key={c.name}>
-                <th>{c.label}</th>
-                <td>
+              <tr key={c.name} role="row">
+                <th role="rowheader">{c.label}</th>
+                <td role="cell">
                   {c.jst === null ? (
                     <span className="muted">日時に変換できない値です</span>
                   ) : (
@@ -125,7 +131,7 @@ function Decoded({ parsed, verification }: { parsed: JwtDisplay; verification: V
                   )}
                 </td>
                 {/** 元の表記は小数の桁に制限がないため、長ければ先頭だけにして全文をコピーできるようにする */}
-                <td className="mono muted"><ClippedText text={c.epochText} /></td>
+                <td role="cell" className="mono muted"><ClippedText text={c.epochText} /></td>
               </tr>
             ))}
           </tbody>
@@ -133,12 +139,12 @@ function Decoded({ parsed, verification }: { parsed: JwtDisplay; verification: V
       )}
 
       {data.claims.length > 0 && (
-        <table className="kv jwt-claims">
-          <tbody>
+        <table className="kv kv-stacked jwt-claims" role="table">
+          <tbody role="rowgroup">
             {data.claims.map((c) => (
-              <tr key={c.name}>
-                <th className="mono">{c.name}</th>
-                <td>
+              <tr key={c.name} role="row">
+                <th role="rowheader" className="mono">{c.name}</th>
+                <td role="cell">
                   <span className="mono"><ClippedText text={c.value} limit={TEXT_PREVIEW_LIMIT} /></span>
                   <br />
                   <span className="muted">{c.label}</span>
@@ -174,7 +180,7 @@ function VerifyPanel({ data, verification: v }: { data: DecodedJwt; verification
   const algLabel = detailPreview(alg);
 
   return (
-    <section className="panel jwt-verify">
+    <section className="panel">
       <h2 className="panel-title">署名の検証</h2>
       {hmac ? (
         <>
@@ -196,7 +202,6 @@ function VerifyPanel({ data, verification: v }: { data: DecodedJwt; verification
               className="input mono"
               value={v.keyText}
               onChange={(e) => v.setKeyText(e.target.value)}
-              spellCheck={false}
               autoComplete="off"
             />
           </label>

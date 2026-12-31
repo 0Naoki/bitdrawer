@@ -1,4 +1,6 @@
+/** 検査の対象：logic.ts・tree.ts（専用のテストファイルを置かないファイルも、ここでまとめて検査する） */
 import { describe, expect, it } from 'vitest';
+import { fastestMs } from '../../timing.testing';
 import { formatJson, formatJsonForScreen } from './logic';
 import { childPath, childrenOf, MAX_TREE_INPUT, TREE_CHILD_PAGE } from './tree';
 import { parseJsonTree } from '../../lib/jsonTree';
@@ -76,12 +78,11 @@ describe('formatJson：値を変えない', () => {
     /** 重複のたびに先頭から行数を数える実装では、4万件で40秒かかる */
     const n = 40_000;
     const json = `{\n${Array.from({ length: n }, () => '"a": 1').join(',\n')}\n}`;
-    const start = performance.now();
+    expect(fastestMs(() => formatJson(json), 1500)).toBeLessThan(1500);
     const r = formatJson(json);
-    expect(performance.now() - start).toBeLessThan(1500);
     expect(r.ok && r.warnings.length).toBe(n - 1);
     expect(r.ok && r.warnings[n - 2]).toBe(`キー「a」が重複しています（${n + 1}行目）`);
-  });
+  }, 30_000);
 
   it('BOM付きでも読める', () => {
     expect(out('\uFEFF{"a":1}', 'minify')).toBe('{"a":1}');

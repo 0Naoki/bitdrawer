@@ -1,18 +1,14 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { captureStyleStates, compareSnapshots, serveStyleBuild } from './style-comparison.mjs';
+import { temporaryDirectory } from './test-fixtures.mjs';
 
 test('ビルドだけを配信し、範囲外と不正なURLの後も応答する', async (t) => {
-  const root = await mkdtemp(join(tmpdir(), 'style-server-'));
-  t.after(() => rm(root, { recursive: true, force: true }));
-  const build = join(root, 'build');
-  await mkdir(build);
-  await writeFile(join(build, 'index.html'), '<h1>build</h1>');
-  await writeFile(join(root, 'outside.txt'), 'outside-build');
-  const { server, url } = await serveStyleBuild(build);
+  const { root, write } = temporaryDirectory(t);
+  write('build/index.html', '<h1>build</h1>');
+  write('outside.txt', 'outside-build');
+  const { server, url } = await serveStyleBuild(join(root, 'build'));
   t.after(() => new Promise((resolve, reject) => {
     server.closeAllConnections();
     server.close(error => error ? reject(error) : resolve());

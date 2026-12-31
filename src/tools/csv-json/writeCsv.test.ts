@@ -1,8 +1,13 @@
 /**
- * 回帰テストとして残す検証（docs/TESTING.md）。対象はwriteCsv.ts・validateJson.ts。
+ * 検査の対象：writeCsv.ts・validateJson.ts
+ *
+ * 回帰テストとして残す検証（docs/TESTING.md の「既知不具合を守るテスト」で、e2e/csv.spec.ts と分担）。
+ * テストを移動・統合するときは、ここに挙げた入力とアサーションを削らずに引き継ぐ。
+ *
  * - [R054] CSVの重複した親キー：展開・配列内・エスケープ表記を含めて元の構造を検証し、列名の衝突と区別する。
  */
 import { describe, expect, it } from 'vitest';
+import { fastestMs } from '../../timing.testing';
 import { DEFAULT_JSON_TO_CSV, jsonToCsv, neutralizeFormula } from './writeCsv';
 import { parseCsv } from './parseCsv';
 
@@ -87,9 +92,9 @@ describe('CSV インジェクション対策', () => {
 
   it('長い数字の後に数値でない文字があっても、すぐに判定が終わる', () => {
     const value = `-${'1'.repeat(150_000)}x`;
-    const start = performance.now();
-    expect(neutralizeFormula(value)).toBe(`'${value}`);
-    expect(performance.now() - start).toBeLessThan(1000);
+    expect(fastestMs(() => {
+      expect(neutralizeFormula(value)).toBe(`'${value}`);
+    }, 1000)).toBeLessThan(1000);
   });
 
   it('JSON→CSV の既定で有効、数値型は対象外、オフにもできる', () => {

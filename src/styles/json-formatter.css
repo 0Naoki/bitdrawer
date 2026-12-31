@@ -13,7 +13,7 @@
   overflow: auto;
   padding: 8px;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
 }
 
 /* 入れ子の深さを、左の余白と線で示す */
@@ -34,11 +34,12 @@
 .json-tree-toggle,
 .json-tree-spacer {
   flex: none;
-  width: 20px;
+  width: 24px;
   text-align: center;
 }
 
 .json-tree-toggle {
+  min-height: 24px;
   padding: 0;
   border: none;
   background: none;
@@ -66,5 +67,12 @@
 
 .json-tree-actions .btn {
   padding: 2px 8px;
-  font-size: 12px;
+  font-size: var(--font-xs);
+}
+
+/* 行ごとに並ぶボタンのため、44px にすると一覧がほとんど見えなくなる。行の高さに合わせる */
+@media (max-width: 760px) {
+  .json-tree-actions .btn {
+    min-height: 32px;
+  }
 }

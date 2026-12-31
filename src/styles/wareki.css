@@ -2,13 +2,13 @@
   max-height: 320px;
   overflow-y: auto;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-lg);
 }
 
 .year-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--font-sm);
 }
 
 .year-table th {
@@ -16,7 +16,7 @@
   top: 0;
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
   text-align: left;
   padding: 6px 10px;
 }

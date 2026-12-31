@@ -1,4 +1,6 @@
 /**
+ * JWT デコーダーの E2E（署名の検証、鍵とトークンを保存しないこと、期限の表示、長いクレームの表示とコピー）。
+ *
  * 回帰テストとして残す検証（docs/TESTING.md の「既知不具合を守るテスト」で、このファイルが担当）。
  * テストを移動・統合するときは、ここに挙げた入力とアサーションを削らずに引き継ぐ。
  *
@@ -6,11 +8,12 @@
  *   Worker解析の待機・中断・再試行で旧結果を出さず、鍵の入力を保持すること。深いJSONも文字列として表示・コピーできること。
  *   JWK の alg・use・crv が長くても、検証できない理由を表示上限内に残すこと。公開鍵を読み込めないときは「署名が一致しない」でなく「検証できない」とすること。ブラウザが対応しない方式では、鍵を入れた後も状態のバッジに「検証できません」と示すこと
  *   空白だけのUTF-8鍵もHMACの署名検証に使い、同じバイト列をBase64で入力しても一致すること。空文字・Base64と公開鍵の空白だけの入力は未入力とすること。
- *   （あわせて `e2e/cert.spec.ts`・`src/tools/jwt-decoder/verify.test.ts`）
+ *   （あわせて `src/tools/jwt-decoder/verify.test.ts`）
  * - [R049] 秘密鍵・共通鍵の混在 × kid 不一致・alg 不一致 × 配列の順序：選択されない鍵でも入力全体を拒否する。公開鍵だけに直した後は再検証できる（あわせて `src/tools/jwt-decoder/verify.test.ts`）
  */
 import { expect, test } from './fixtures';
 import { CROSS_BROWSER } from './tags';
+import { LEAF } from '../src/tools/cert/certificates.fixtures';
 import { RSA_JWK, SECRET, TOKENS, base64Url } from '../src/tools/jwt-decoder/tokens.fixtures';
 import { pasteLargeInput } from './paste';
 import { captureClipboard, copiedText, copiedLength } from './clipboard';
@@ -20,7 +23,7 @@ test('JWT：解析中・中断後は旧判定を出さず、再試行でも鍵�
     const NativeWorker = window.Worker;
     const w = window as Window & { holdJwt?: boolean; finishJwt?: () => void };
     window.Worker = class extends NativeWorker {
-      postMessage(message: unknown): void {
+      override postMessage(message: unknown): void {
         if ((message as { tool?: string }).tool === 'jwt' && w.holdJwt) {
           w.finishJwt = () => super.postMessage(message);
           return;
@@ -115,8 +118,6 @@ test('JWT：選択されない鍵に秘密の値があっても入力全体を�
   await expect(page.getByText('署名は正しい', { exact: true })).toBeVisible();
 });
 
-/** JWT デコーダーの E2E（署名の検証、鍵とトークンを保存しないこと、期限の表示、長いクレームの表示とコピー） */
-
 test('JWT：長いクレームの表示を制限し、クレームとペイロードのどちらのコピーも全文を保持する', CROSS_BROWSER, async ({ page }) => {
   await captureClipboard(page);
   await page.goto('./#/jwt');
@@ -143,7 +144,7 @@ test('JWT：長い alg と小数の桁が長い exp は、バッジ・表・警�
   /** バッジ・鍵の欄の見出しは、抜粋（256単位）にする */
   const badge = page.locator('.status-row .badge').filter({ hasText: 'alg: ' });
   await expect(badge).toHaveText(`alg: ${'A'.repeat(255)}…`);
-  await expect(page.locator('.jwt-verify .field-label')).toContainText(`公開鍵（${'A'.repeat(255)}…。`);
+  await expect(page.locator('section.panel', { hasText: '署名の検証' }).locator('.field-label')).toContainText(`公開鍵（${'A'.repeat(255)}…。`);
   /** 時刻の表の元の表記は先頭2,000単位までにし、全文はコピーで取り出す */
   const epochCell = page.locator('table.kv').first().locator('td.mono');
   await expect(epochCell.locator('.muted')).toHaveText(`（以降省略。全${exp.length.toLocaleString('ja-JP')}単位）`);
@@ -229,6 +230,20 @@ test('JWT：秘密鍵で署名を検証し、トークンと鍵は保存しな�
   const stored = await page.evaluate(() => [...Object.values(localStorage), ...Object.values(sessionStorage)].join('\n'));
   expect(stored).not.toContain(SECRET);
   expect(stored).not.toContain(TOKENS.HS256.slice(0, 40));
+});
+
+test('JWT：公開鍵（証明書）で ES256 の署名を検証する。JWE はヘッダだけを表示する', CROSS_BROWSER, async ({ page }) => {
+  await page.goto('./#/jwt');
+  await page.getByLabel('トークン').fill(TOKENS.ES256);
+  await page.getByLabel('公開鍵', { exact: true }).fill(LEAF);
+  await expect(page.getByRole('status')).toContainText('✓ 署名は正しく、この公開鍵と対になる秘密鍵で署名されています（証明書「www.example.test」の公開鍵）');
+  /** 秘密鍵は読まない */
+  await page.getByLabel('公開鍵', { exact: true }).fill('-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----');
+  await expect(page.getByText('秘密鍵が含まれています', { exact: false })).toBeVisible();
+
+  await page.getByLabel('トークン').fill('eyJhbGciOiJSU0EtT0FFUCIsImVuYyI6IkEyNTZHQ00ifQ.a.b.c.d');
+  await expect(page.getByText('JWE（暗号化されたトークン）です', { exact: false })).toBeVisible();
+  await expect(page.locator('pre')).toContainText('"enc": "A256GCM"');
 });
 
 test('JWT：時間がたつと、期限切れの表示に変わる', async ({ page }) => {

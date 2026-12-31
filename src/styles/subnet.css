@@ -2,7 +2,7 @@
 .net-part {
   color: var(--accent);
   background: var(--accent-soft);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
 }
 
 .binary {
@@ -16,6 +16,6 @@
 .overlap-list {
   margin: 0;
   padding-left: 1.2em;
-  font-size: 14px;
+  font-size: var(--font-md);
   line-height: 1.8;
 }

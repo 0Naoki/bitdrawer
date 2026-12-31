@@ -13,7 +13,6 @@ import {
   surrogateWarning,
   toDataUri,
 } from './logic';
-import { findLoneSurrogate } from '../../lib/text/surrogate';
 
 const text = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
 /** 画面と同じく、Base64 をバイト列に復号してから UTF-8 として読む。UTF-8 として読めなければ null */
@@ -222,13 +221,6 @@ describe('hexDump', () => {
 });
 
 describe('対になっていないサロゲート', () => {
-  it('位置を返す。正しいサロゲートペア（𠮷）は対象外', () => {
-    expect(findLoneSurrogate('a\uD800b')).toBe(1);
-    expect(findLoneSurrogate('\uDC00')).toBe(0);
-    expect(findLoneSurrogate('a\uD800')).toBe(1);
-    expect(findLoneSurrogate('𠮷野家')).toBe(-1);
-  });
-
   it('URL エンコードでは英語の例外でなく、位置を示したエラーにする', () => {
     expect(() => encode('a\uD800b', 'url')).toThrow('2 文字目（U+D800）が対になっていないサロゲートのため、URLエンコードできません');
   });

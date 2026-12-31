@@ -16,7 +16,6 @@ import { expect, test } from './fixtures';
 import { type Page } from '@playwright/test';
 import { CROSS_BROWSER } from './tags';
 import { LEAF, ROLLOVER_NEW_CA, ROLLOVER_OLD_CA, ROOT_CA } from '../src/tools/cert/certificates.fixtures';
-import { TOKENS } from '../src/tools/jwt-decoder/tokens.fixtures';
 import { certificateWithTime } from '../src/tools/cert/time.fixtures';
 import { certificateWithSubject, certificateWithRawExtension, certificateWithPathLength, certificateWithBasicConstraints } from '../src/tools/cert/encoding.fixtures';
 import { settleRendering, openNavigation } from './app';
@@ -233,20 +232,6 @@ test('証明書：秘密鍵を貼り付けると解析せずに警告し、ど�
     [localStorage, sessionStorage].flatMap((s) => Object.keys(s).filter((k) => (s.getItem(k) ?? '').includes('PRIVATE'))),
   );
   expect(stored).toEqual([]);
-});
-
-test('JWT：公開鍵（証明書）で ES256 の署名を検証する。JWE はヘッダだけを表示する', CROSS_BROWSER, async ({ page }) => {
-  await page.goto('./#/jwt');
-  await page.getByLabel('トークン').fill(TOKENS.ES256);
-  await page.getByLabel('公開鍵', { exact: true }).fill(LEAF);
-  await expect(page.getByRole('status')).toContainText('✓ 署名は正しく、この公開鍵と対になる秘密鍵で署名されています（証明書「www.example.test」の公開鍵）');
-  /** 秘密鍵は読まない */
-  await page.getByLabel('公開鍵', { exact: true }).fill('-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----');
-  await expect(page.getByText('秘密鍵が含まれています', { exact: false })).toBeVisible();
-
-  await page.getByLabel('トークン').fill('eyJhbGciOiJSU0EtT0FFUCIsImVuYyI6IkEyNTZHQ00ifQ.a.b.c.d');
-  await expect(page.getByText('JWE（暗号化されたトークン）です', { exact: false })).toBeVisible();
-  await expect(page.locator('pre')).toContainText('"enc": "A256GCM"');
 });
 
 test('証明書：表示したまま期限を過ぎると、期限切れの表示に変わる', async ({ page }) => {

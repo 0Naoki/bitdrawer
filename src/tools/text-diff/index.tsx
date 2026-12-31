@@ -9,8 +9,7 @@
  * - `calculation.ts`：表示用の差分と、操作時に準備する全文パッチの計算
  * - `UnifiedOutput.tsx`：表示した差分から全文パッチをWorkerで準備してコピー
  */
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Pane } from '../../components/Pane';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { Badge } from '../../components/Badge';
 import { Notice } from '../../components/Notice';
 import { CalculationStatus } from '../../components/CalculationStatus';
@@ -30,9 +29,9 @@ import type { FoldedRow, UnifiedDisplayRow } from './rows';
 import { LINE_PREVIEW_LIMIT, RENDER_STEP, splitPreview, unifiedPreview } from './preview';
 import { formatNumber } from '../../lib/number';
 import { Check } from '../../components/Check';
+import { InputActions } from '../../components/InputActions';
 
 type View = 'split' | 'unified';
-
 
 const SAMPLE_BEFORE = `SELECT id, name, price
 FROM products
@@ -70,16 +69,16 @@ export default function TextDiff() {
    * 中断・失敗・入力が空のときは保持している結果も捨て、次の計算中に一度消した古い結果を出し直さない
    */
   const [kept, setKept] = useState<DiffCalculation>(EMPTY_RESULT);
-  const nextKept = calculation.result ?? (calculation.state === 'pending' ? kept : EMPTY_RESULT);
-  /** 前の描画から持ち越す値なので、変わったときは描画中に state を更新する（ref を描画中に書き換えない） */
-  if (nextKept !== kept) setKept(nextKept);
-  const result = calculation.state === 'pending' || calculation.state === 'done' ? nextKept : EMPTY_RESULT;
-
-  /** 比較結果が変わったら、描画する行数を最初に戻す。展開した箇所も閉じる（位置は前の結果の行番号で、新しい結果では別の行を指すため） */
-  useEffect(() => {
+  const result = calculation.result ?? (calculation.state === 'pending' ? kept : EMPTY_RESULT);
+  /**
+   * 比較結果が変わったら、描画する行数を最初に戻し、展開した箇所も閉じる（位置は前の結果の行番号で、新しい結果では別の行を指すため）。
+   * effect で戻すと、新しい結果を前の位置で一度描画するため、描画中に state を更新する
+   */
+  if (result !== kept) {
+    setKept(result);
     setRenderLimit(RENDER_STEP);
     setExpanded([]);
-  }, [result]);
+  }
 
   const preview = useMemo(() => {
     const options = { onlyChanges, context: 3, expanded, limit: renderLimit };
@@ -119,25 +118,18 @@ export default function TextDiff() {
         <button type="button" className="btn btn-ghost" onClick={swap}>
           ⇄ 左右を入れ替え
         </button>
-        <button
-          type="button"
-          className="btn btn-ghost"
-          onClick={() => {
-            replaceBefore(SAMPLE_BEFORE);
-            replaceAfter(SAMPLE_AFTER);
-          }}
-        >
-          サンプル
-        </button>
+        <InputActions onSample={() => {
+          replaceBefore(SAMPLE_BEFORE);
+          replaceAfter(SAMPLE_AFTER);
+        }} />
       </div>
 
+      {/** 片方だけを貼り直すことが多いため、「クリア」は欄ごとに置く */}
       <div className="split">
-        <Pane title="変更前" actions={<button type="button" className="link-btn" onClick={() => replaceBefore('')}>クリア</button>}>
-          <LargeTextInput label="変更前" className="code code-mid" value={before} onChange={setBefore} resetKey={beforeRevision} preserveLineEndings />
-        </Pane>
-        <Pane title="変更後" actions={<button type="button" className="link-btn" onClick={() => replaceAfter('')}>クリア</button>}>
-          <LargeTextInput label="変更後" className="code code-mid" value={after} onChange={setAfter} resetKey={afterRevision} preserveLineEndings />
-        </Pane>
+        <LargeTextInput title="変更前" actions={<InputActions onClear={() => replaceBefore('')} />}
+          label="変更前" className="code code-mid" value={before} onChange={setBefore} resetKey={beforeRevision} preserveLineEndings />
+        <LargeTextInput title="変更後" actions={<InputActions onClear={() => replaceAfter('')} />}
+          label="変更後" className="code code-mid" value={after} onChange={setAfter} resetKey={afterRevision} preserveLineEndings />
       </div>
 
       {hasInput && (

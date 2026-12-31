@@ -7,6 +7,8 @@
   --surface: #ffffff;
   --surface-2: #f0f2f5;
   --border: #dde1e7;
+  /* 入力欄・選択欄・ファイルのドロップ欄の枠線。欄の範囲が分かるよう、背景との比を 3:1 以上にする（区切り線は --border） */
+  --border-strong: #858e9d;
   --text: #1c2027;
   --muted: #616c7f;
   --accent: #2563eb;
@@ -25,10 +27,25 @@
   --overlay: rgb(0 0 0 / 0.35);
   --shadow-strong: rgb(0 0 0 / 0.25);
   --shadow: rgb(0 0 0 / 0.15);
-  --radius: 8px;
+  /*
+   * 文字の大きさ。この6段階だけを使う（src/styles.scale.test.ts で確かめる）
+   * xs：補足・見出しの札　sm：ボタン・欄の見出し・コード　md：本文　lg：強調する値・スマートフォンの入力欄　xl：結果　2xl：画面の見出し・大きな数値
+   */
+  --font-xs: 12px;
+  --font-sm: 13px;
+  --font-md: 14px;
+  --font-lg: 16px;
+  --font-xl: 20px;
+  --font-2xl: 24px;
+  /* 角の丸み。sm：文字の強調・小さな札　md：ボタン・入力欄　lg：パネル・大きな欄　full：両端が丸いもの */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-full: 999px;
   /* 縦に並べた部品の間の余白（stack.css）。見出しの前後は見出しの側のマージンで決める */
   --space-stack: 14px;
-  --mono: ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, monospace;
+  /* 日本語は欧文の等幅フォントにないため、Windows で MS ゴシックになる前に、読みやすい等幅の日本語フォントを挙げる */
+  --mono: ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, 'BIZ UDGothic', 'Noto Sans Mono CJK JP', monospace;
   color-scheme: light;
 }
 
@@ -39,6 +56,7 @@
     --surface: #171a20;
     --surface-2: #1e222a;
     --border: #2c313b;
+    --border-strong: #687181;
     --text: #e6e8ec;
     --muted: #9aa3b2;
     --accent: #6c9cff;
@@ -60,6 +78,7 @@
   --surface: #171a20;
   --surface-2: #1e222a;
   --border: #2c313b;
+  --border-strong: #687181;
   --text: #e6e8ec;
   --muted: #9aa3b2;
   --accent: #6c9cff;

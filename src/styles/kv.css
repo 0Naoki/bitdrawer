@@ -4,7 +4,7 @@
 .kv {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--font-md);
 }
 
 .kv th,
@@ -21,4 +21,47 @@
   color: var(--muted);
   font-weight: 500;
   white-space: nowrap;
+}
+
+/*
+ * 値が長い表（証明書・ハッシュ・JWT）に付ける。スマートフォンでは項目名を値の上に置き、値に表の幅をほぼすべて使う
+ * （横に並べると値の列が約100pxになるため）。
+ * display を変えると表として読み上げられないブラウザがあるため、使う表では table・rowgroup・row・rowheader・cell の
+ * role を明示する（KvRow の行には付いている）
+ */
+@media (max-width: 760px) {
+  .kv-stacked,
+  .kv-stacked tbody {
+    display: block;
+  }
+  .kv-stacked tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+    padding: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .kv-stacked th,
+  .kv-stacked td {
+    padding: 0;
+    border-bottom: none;
+  }
+  .kv-stacked th {
+    flex: 0 0 100%;
+    width: auto;
+    white-space: normal;
+  }
+  /* 値の欄。右の欄の中身が長い（「すべての SAN をコピー」など）ときは、右の欄を次の行に送る */
+  .kv-stacked th + td {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+  .kv-stacked td:empty {
+    display: none;
+  }
+  /* 拡張の名前が入る長いボタン（「…の生バイトを全文コピー」）が、画面の外にはみ出さないようにする */
+  .kv-stacked .btn {
+    white-space: normal;
+  }
 }

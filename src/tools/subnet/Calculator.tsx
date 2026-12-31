@@ -10,6 +10,7 @@ import { cidr } from './format';
 import { formatNumber } from '../../lib/number';
 import { useNetwork } from './useNetwork';
 import { ErrorText } from '../../components/ErrorMessage';
+import { InputActions } from '../../components/InputActions';
 import { attempt } from '../../lib/errors';
 
 /** IPv4 の入力の形式の表示名（IPv6 は CIDR とアドレスだけなので、IPv6 の表で直接書く） */
@@ -51,17 +52,14 @@ export function Calculator({ cloud }: { cloud: boolean }) {
           className="input mono"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          spellCheck={false}
           autoComplete="off"
           placeholder="192.168.10.0/24 / 10.0.0.5 255.255.255.0 / 2001:db8::/32"
         />
         {/** ネットワークと、含まれるかを判定するアドレスの両方を入れる（プライベートアドレスの架空の値） */}
-        <button type="button" className="btn btn-ghost" onClick={() => {
+        <InputActions onSample={() => {
           setInput('192.168.10.0/24');
           setCheck('192.168.10.200');
-        }}>
-          サンプル
-        </button>
+        }} />
       </div>
       {result && !result.ok && <ErrorText message={result.error} />}
       {!network.v6 && network.result?.ok && <SubnetTable parsed={network.result.parsed} info={network.result.info} />}
@@ -76,7 +74,6 @@ export function Calculator({ cloud }: { cloud: boolean }) {
               className="input mono"
               value={check}
               onChange={(e) => setCheck(e.target.value)}
-              spellCheck={false}
               autoComplete="off"
               placeholder={v6 ? '2001:db8::1' : '192.168.10.200'}
             />

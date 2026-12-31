@@ -14,7 +14,7 @@
   padding: 16px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   color: var(--text);
   text-decoration: none;
   transition: border-color 0.15s;
@@ -29,7 +29,7 @@
 }
 
 .card-desc {
-  font-size: 13px;
+  font-size: var(--font-sm);
   color: var(--muted);
 }
 
@@ -41,9 +41,17 @@
 
 .chip {
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--accent-soft);
   color: var(--accent);
   text-decoration: none;
-  font-size: 13px;
+  font-size: var(--font-sm);
+}
+
+@media (max-width: 760px) {
+  .chip {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }

@@ -14,6 +14,7 @@ import { CROSS_BROWSER } from './tags';
 import { pickFile } from './files';
 import { captureClipboard, copiedLines } from './clipboard';
 import { pasteLargeInput } from './paste';
+import { settleRendering } from './app';
 
 test('Base64の未実行状態：短い入力とファイルはWorkerを作らず、大容量入力からも同期変換へ戻る', async ({ page }) => {
   await page.clock.install();
@@ -212,8 +213,8 @@ test('Base64：読み込みに時間のかかるファイルの直後に別の�
     await fastData;
     finishSlow();
     await slowData;
-    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
   });
+  await settleRendering(page);
   await expect(page.getByText('fast.bin')).toBeVisible();
   await expect(page.getByLabel('出力', { exact: true })).toHaveValue('Ag==');
 });

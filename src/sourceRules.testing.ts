@@ -143,12 +143,29 @@ export const SOURCE_RULES: SourceRule[] = [
     /** 見出しと操作の並び（.pane-head・.pane-actions）と、欄の中の余白（gap）を画面ごとに書き分けないため */
     pattern: /['"`](?:[\w-]+\s+)*pane(?:-head)?(?=[\s'"`])/,
     appliesTo: (file) => file.endsWith('.tsx'),
-    allowed: {
-      '/src/components/Pane.tsx': '共通の部品そのもの',
-      '/src/components/FormattedOutput.tsx': '見出しのない Pane の中に置く、整形結果の見出し（コピー・全文の保存の操作）',
-    },
+    allowed: { '/src/components/Pane.tsx': '共通の部品そのもの' },
     detects: ['<div className="pane"><div className="pane-head">入力</div></div>', '<span className="pane-head">置換文字列</span>', '<div className="stack pane">{children}</div>'],
     ignores: ['<Pane title="入力" actions={<CopyButton text={text} />}>{children}</Pane>', '<span className="muted pane-sub">{summary}</span>', '<div className="panel" />'],
+  },
+  {
+    name: '「サンプル」「クリア」は InputActions を通す',
+    fix: 'InputActions を使う（onSample・onClear。操作の列の最後か、欄の見出しの actions に置く）',
+    /** 順番・形・位置（操作の列の右端）がツールごとに変わらないようにするため */
+    pattern: />\s*(?:サンプル|クリア)\s*<\/button>/,
+    appliesTo: (file) => file.endsWith('.tsx'),
+    allowed: { '/src/components/InputActions.tsx': '共通の部品そのもの' },
+    detects: ['<button type="button" className="btn btn-ghost" onClick={clear}>クリア</button>', '<button type="button" onClick={fill}>\n  サンプル\n</button>'],
+    ignores: ['<InputActions onSample={fill} onClear={clear} />', '<button type="button" className="btn btn-ghost" onClick={fill}>サンプルの秘密鍵を入れる</button>'],
+  },
+  {
+    name: 'ボタンの種類（btn-ghost・btn-primary）を指定する',
+    fix: 'className を btn btn-ghost（普通の操作）か btn btn-primary（主要な操作）にする',
+    /** btn だけでは背景と枠線が決まらず、ブラウザの既定の灰色のボタンになる（ダークでは文字も読みにくい） */
+    pattern: /(['"`])(?:[\w-]+\s+)*btn(?=[\s'"`])(?![^'"`]*\bbtn-(?:ghost|primary)\b)/,
+    appliesTo: (file) => file.endsWith('.tsx'),
+    allowed: {},
+    detects: ['<button type="button" className="btn" onClick={add}>追加</button>', '<button type="button" className="btn wide">追加</button>', "<button className={busy ? 'wide btn' : 'btn btn-ghost'} />"],
+    ignores: ['<button type="button" className="btn btn-ghost">追加</button>', '<button type="button" className="btn btn-primary">再生成</button>', '<button type="button" className="link-btn">消す</button>'],
   },
   {
     name: '例外の文言は errorMessage で取り出す',

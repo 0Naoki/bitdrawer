@@ -4,12 +4,12 @@
  * - `computeHashes.ts`：全アルゴリズムの計算、中断確認、進捗報告、小さいファイルの読込の再利用
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Pane } from '../../components/Pane';
 import { Badge } from '../../components/Badge';
 import { useAsyncFor } from '../../hooks/useAsyncFor';
 import { Notice } from '../../components/Notice';
 import { CopyButton } from '../../components/CopyButton';
 import { FileDrop } from '../../components/FileDrop';
+import { FileLoadStatus } from '../../components/FileLoadStatus';
 import { LargeTextInput } from '../../components/LargeTextInput';
 import { Segmented } from '../../components/Segmented';
 import { ToolShell } from '../../components/ToolShell';
@@ -21,6 +21,7 @@ import { MAX_FILE, WEAK_ALGORITHMS, sameHash, surrogateWarning } from './logic';
 import { ErrorBox } from '../../components/ErrorMessage';
 import { errorMessage } from '../../lib/errors';
 import { Check } from '../../components/Check';
+import { InputActions } from '../../components/InputActions';
 import { createHashComputer, type HashInput, type HashResult, type Row } from './computeHashes';
 
 type Source = 'text' | 'file';
@@ -53,7 +54,7 @@ export default function HashTool() {
   const hasInput = input !== null;
   /**
    * 結果と進捗は input と組にして持ち、入力・鍵・方式・ファイルが変わった描画から、古い結果を照合やコピーへ渡さない。
-   * テキストと HMAC の鍵は、打ち終わるまで少し待ってから計算する
+   * テキストと HMAC の鍵は、打ち終わるまで少し待ってから計算する。
    * 小さい同一ファイルの読込は再利用し、大きいファイルでは待機によって読込の重なりを減らす。
    */
   const evaluation = useAsyncFor<HashInput, HashResult, number>(
@@ -91,12 +92,6 @@ export default function HashTool() {
       description="SHA系は Web Crypto API、MD5 は自前実装で計算します。ファイルも外部に送信されません。"
     >
       <div className="toolbar">
-        <button type="button" className="btn btn-ghost" onClick={() => {
-          setSource('text');
-          replaceText(SAMPLE);
-        }}>
-          サンプル
-        </button>
         <Segmented<Source>
           label="入力"
           value={source}
@@ -117,20 +112,22 @@ export default function HashTool() {
           ]}
         />
         <Check label="HMAC" checked={useHmac} onChange={setUseHmac} />
+        <InputActions onSample={() => {
+          setSource('text');
+          replaceText(SAMPLE);
+        }} />
       </div>
 
       {useHmac && (
         <label className="field narrow">
           <span className="field-label">秘密鍵（UTF-8として扱います。保存されません）</span>
-          <input className="input mono" value={key} onChange={(e) => setKey(e.target.value)} spellCheck={false} autoComplete="off" />
+          <input className="input mono" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" />
         </label>
       )}
 
       {source === 'text' ? (
-        <Pane title="テキスト（UTF-8）">
-          {/** ハッシュは改行の違いで変わるため、元の改行を保つ。 */}
-          <LargeTextInput label="テキスト（UTF-8）" className="code code-mid" value={text} onChange={setText} resetKey={inputRevision} preserveLineEndings />
-        </Pane>
+        /** ハッシュは改行の違いで変わるため、元の改行を保つ。 */
+        <LargeTextInput title="テキスト（UTF-8）" label="テキスト（UTF-8）" className="code code-mid" value={text} onChange={setText} resetKey={inputRevision} preserveLineEndings />
       ) : (
         <FileDrop onFile={pickFile}>
           {file ? (
@@ -154,7 +151,6 @@ export default function HashTool() {
           value={expected}
           onChange={(e) => setExpected(e.target.value)}
           placeholder="例: ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-          spellCheck={false}
         />
       </label>
       {expected.trim() && rows.length > 0 && (
@@ -174,23 +170,21 @@ export default function HashTool() {
         </Notice>
       )}
 
-      {source === 'file' && fileError && (
-        <ErrorBox title="ファイルを読み込めません" message={fileError} />
-      )}
+      {source === 'file' && <FileLoadStatus error={fileError} />}
       {error && (
         <ErrorBox title="計算できません" message={error} />
       )}
 
-      <table className="kv hash-table" aria-busy={busy}>
-        <tbody>
+      <table className="kv kv-stacked hash-table" role="table" aria-busy={busy}>
+        <tbody role="rowgroup">
           {rows.map((r) => (
-            <tr key={r.algorithm} className={matched?.algorithm === r.algorithm ? 'match' : undefined}>
-              <th>
+            <tr key={r.algorithm} role="row" className={matched?.algorithm === r.algorithm ? 'match' : undefined}>
+              <th role="rowheader">
                 {useHmac ? `HMAC-${r.algorithm}` : r.algorithm}
                 {WEAK_ALGORITHMS.includes(r.algorithm) && <Badge small>非推奨</Badge>}
               </th>
-              <td className="mono hash-value">{shown(r)}</td>
-              <td className="right">
+              <td role="cell" className="mono hash-value">{shown(r)}</td>
+              <td role="cell" className="right">
                 <CopyButton text={shown(r)} />
               </td>
             </tr>

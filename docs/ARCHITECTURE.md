@@ -81,7 +81,7 @@ JSON整形の画面用計算は先頭5件と総数だけを集め、ツリー表
 
 ## CSS の決まり
 
-CSS は `src/styles/` に置き、入口の `src/styles.css` から読み込みます。このリポジトリには画面を描画する単体テストがないため、次の決まりは単体テスト（`src/styles.classes.test.ts`・`src/styles.contrast.test.ts`）で確かめ、見た目は E2E と目視で確かめます。見た目を変えないはずの整理（ファイルを分ける・規則を移す・読み込み順を変える）では、変更の前と後の計算後のスタイルを比べます（[TESTING.md の「CSS を整理するときの見た目の比較」](TESTING.md#css-を整理するときの見た目の比較)）。
+CSS は `src/styles/` に置き、入口の `src/styles.css` から読み込みます。このリポジトリには画面を描画する単体テストがないため、次の決まりは単体テスト（`src/styles.classes.test.ts`・`src/styles.contrast.test.ts`・`src/styles.scale.test.ts`）で確かめ、見た目は E2E と目視で確かめます。見た目を変えないはずの整理（ファイルを分ける・規則を移す・読み込み順を変える）では、変更の前と後の計算後のスタイルを比べます（[TESTING.md の「CSS を整理するときの見た目の比較」](TESTING.md#css-を整理するときの見た目の比較)）。
 
 ### 読み込みの層
 
@@ -105,6 +105,7 @@ CSS は `src/styles/` に置き、入口の `src/styles.css` から読み込み�
 - 部品の側に上下のマージン（片側だけのものを含む）や、組み合わせごとの例外（`.field + .toolbar` など）を足さないでください。部品の並びによって余白が 0px になったり、flex の中で `gap` に足されて不ぞろいになったりするためです。
 - 例外は見出し（`h2`・`h3`・`.section-title`・`.sub-title`）で、見出しの前後の余白は見出しの側のマージンで決めます。
 - 部品を `.tool` 直下以外のブロックの入れ物（`section`・`details`・`Notice` など）に縦に並べるときは、その入れ物に `.stack` を付けます。
+- 左右に並べた欄（`.split`）は、欄の上端をそろえます。片方の欄の上だけにボタンの行を足さず、操作は見出しの右（`Pane` の `actions`）に置いてください。
 
 ### 画面幅の切り替え
 
@@ -113,6 +114,44 @@ CSS は `src/styles/` に置き、入口の `src/styles.css` から読み込み�
 ### 色とコントラスト
 
 色は `theme.css`・`theme-status.css` の変数だけを使い、文字と背景のコントラスト比を 4.5:1 以上にします。使っている文字と背景の組み合わせは `src/styles.contrast.test.ts` に挙げ、ライト・ダーク（OS の設定と手動の切り替えの両方）で確かめます。新しい組み合わせを使ったときは、そのテストに足します。コントラストの検査も、入口と同じ順で分割先を読み込みます。
+
+入力欄・選択欄・ファイルのドロップ欄の枠線は `--border-strong` を使い、背景との比を 3:1 以上にします（文字ではない部品の基準。同じテストの `NON_TEXT_PAIRS` で確かめます）。表やパネルの区切り線は `--border` のままで構いません。
+
+### 文字の大きさと角の丸み
+
+`font-size` と `border-radius` は、`theme.css` の段階の変数だけで書きます。役割が合う段階を選び、間の大きさを足さないでください（`src/styles.scale.test.ts` で確かめます）。
+
+| 文字の変数 | 大きさ | 使う場所 |
+|---|---|---|
+| `--font-xs` | 12px | 補足・バッジ・表の見出し |
+| `--font-sm` | 13px | ボタン・欄の見出し・コード |
+| `--font-md` | 14px | 本文・表の値・小見出し（`.section-title`・`.sub-title`） |
+| `--font-lg` | 16px | 強調する値・スマートフォンの入力欄 |
+| `--font-xl` | 20px | 計算の結果 |
+| `--font-2xl` | 24px | 画面の見出し・大きな数値 |
+
+| 角の変数 | 大きさ | 使う場所 |
+|---|---|---|
+| `--radius-sm` | 4px | 文字の強調・小さな札 |
+| `--radius-md` | 6px | ボタン・選択欄・1行の入力欄 |
+| `--radius-lg` | 8px | パネル・複数行の入力欄・表の枠 |
+| `--radius-full` | 999px | 両端が丸いもの（バッジなど） |
+
+ツールの中の `h2`・`h3` には `.section-title`・`.sub-title`・`.panel-title` のどれかを付けます。付けないと、ブラウザの既定の大きさになり、親の見出しより大きくなることがあります。
+
+### 操作する部品
+
+- **ボタンの種類**：`.btn` には `.btn-ghost`（普通の操作）か `.btn-primary`（主要な操作）を必ず付けます。
+- **「サンプル」「クリア」**：`InputActions` を使い、ツールの上の操作の列の最後に置きます（右端に寄ります）。操作の列がないツールと、片方の欄だけを消すテキスト差分では、欄の見出しの右（`actions`）に置きます。
+- **フォーカスの枠**：キーボードで選んだときの枠は、`base.css` の `:focus-visible` だけで決めます。部品ごとに枠を書き足さないでください。はみ出しを切り取る入れ物の中（`Segmented` など）や、アクセント色の背景の上で枠が見えない部品だけ、`outline-offset` か `outline-color` を変えます。例外は次の3つです。
+  - 中の入力が見えない部品（`.dropzone`・`.day-toggle`）は、入力の代わりに、囲む `label` に同じ枠を出します。
+  - コマンドパレットの検索欄は、開いている間いつもフォーカスがあるため、枠を出しません。
+  - 画面の切り替えでフォーカスを移す見出し（`h1`）は、操作する部品ではないため、枠を出しません。
+- **押せる範囲**：どの部品も 24px 四方以上にします。760px 以下では、ボタン・切り替え・入力欄・チェックボックスの高さを 44px 以上にします。例外は、数が多く並ぶ JSON のツリーのボタンと進数変換のビットのボタン、文章や表の中に置くリンクの形のボタン（`.link-btn`）です。
+- **入力欄のスペルチェック**：`index.html` の `<html spellcheck="false">` で全部の欄を止めます。欄ごとには書きません（ブラウザの設定によっては、入力した文字が外部のサービスへ送られるため）。
+- **入力欄の文字**：760px 以下では 16px 以上にします（小さいと、iPhone が入力時に画面を拡大するため）。
+
+大きさとフォーカスの枠は `e2e/layout.spec.ts` で確かめます。
 
 ## 設計上の選択
 
@@ -136,17 +175,18 @@ CSS は `src/styles/` に置き、入口の `src/styles.css` から読み込み�
 | 外部との通信 | ページ・計算Workerでは使わない（本番は CSP の `connect-src 'none'`）。SWの限定した取得は [SECURITY.md](../SECURITY.md#オフラインとインストール) と [STORAGE.md の「オフライン用の保存と消去」](STORAGE.md#オフライン用の保存と消去) を参照 | 静的検査（構文木から通信の API の参照を探す） |
 | 入力の保存 | `src/hooks/useInput.ts`・`src/lib/storage/index.ts`（入口。詳しくは [STORAGE.md](STORAGE.md)） | 静的検査（内部モジュールを直接使わない）・`src/lib/storage/index.test.ts`・`src/lib/storage/clear.test.ts` |
 | 表示設定の保存 | `src/hooks/usePreference.ts`（検証関数は `src/lib/settings.ts`、タイムゾーンは `src/lib/time/timezone.ts` の `isStoredZone`） | `src/lib/settings.test.ts`・`src/lib/storage/preferences.test.ts` |
-| 大きな入力欄 | `src/components/LargeTextInput.tsx` | 静的検査（ツールの画面で普通の `textarea` を使わない） |
+| 大きな入力欄 | `src/components/LargeTextInput.tsx`（欄の外に見出しがないときと、出力の欄と左右に並べるときは `title` を渡す。「元に戻す・やり直す」が見出しの右に入り、左右の欄の上端がそろう） | 静的検査（ツールの画面で普通の `textarea` を使わない） |
 | 入力の置き換えと履歴の破棄 | `src/hooks/useTextReplacement.ts`。保存方法は呼び出し側の更新関数に従う | `e2e/edit-storage.spec.ts` の同値置換・ファイル選択 |
 | 大容量の計算 | `src/hooks/useCalculation.ts`・`src/calculation/protocol.ts`・`src/lib/worker/calculationLimits.ts`（Worker の扱いは正規表現と共通の `src/hooks/useWorkerJob.ts`。流れは「[計算と表示の流れ](#計算と表示の流れ)」） | 静的検査（`runWorker` を `useWorkerJob` の外で呼ばない。振り分けを Worker の入口の外で読み込まない）・`src/calculation/handlers.test.ts`・`src/lib/worker/runWorker.test.ts` |
 | 作り直しても中身が同じ値（計算の要求・コピーの関数の依存） | `src/hooks/useSameData.ts`（中身が同じなら前の参照を返す。比べ方は `src/lib/sameData.ts`） | `src/lib/sameData.test.ts` |
 | 画面の非同期の結果（署名の検証・指紋・ハッシュなど） | `src/hooks/useAsyncFor.ts`（計算処理に渡す型は `src/lib/asyncContext.ts` の `AsyncContext`） | 静的検査（取り消しの印 `cancelled` を画面で直接持たない） |
-| ファイルの読み込み | `src/hooks/useFileLoader.ts`（ツールの画面の入口）・`src/lib/file.ts`（`readFileWithin`・上限超過と読み込み失敗の文言） | 静的検査（`arrayBuffer` と上限超過の文言を直接書かない）・`src/lib/file.test.ts` |
+| ファイルの読み込み | `src/hooks/useFileLoader.ts`（ツールの画面の入口）・`src/components/FileLoadStatus.tsx`（読み込み中と失敗の表示）・`src/lib/file.ts`（`readFileWithin`・上限超過と読み込み失敗の文言） | 静的検査（`arrayBuffer` と上限超過の文言を直接書かない）・`src/lib/file.test.ts` |
 | テキストの行 | `src/lib/text/lines.ts`（`splitLines`。CRLF・LF・CR とその混在を区切りにする。行の文字列を作らずに走査するときは、同じ規則の `eachLineRange`（行の範囲）・`endsLineAt`（位置で行が終わるか）） | 静的検査（`split` に改行を直接渡さない）・`src/lib/text/lines.test.ts` |
 | UTF-8 にできない文字の検出・文字数 | `src/lib/text/surrogate.ts`（`findLoneSurrogate`・`describeAt`・`replacementWarning`・配列を作らずに数える `codePointCount`。拒否と警告の使い分けは [USAGE.md](USAGE.md#utf-8に変換できない文字)） | `src/lib/text/surrogate.test.ts`・使う側の単体テスト（CSV・Base64・ハッシュ・署名） |
 | 長い出力の表示 | `src/components/FormattedOutput.tsx` の `TextOutputPreview` | 静的検査（ツールの画面で `textPreview` を直接呼ばない。差分の行は除く） |
 | 長い1つの値（表のマス・一覧の項目） | `src/components/ClippedText.tsx` | E2E |
-| 項目名と値の表の行 | `src/components/KvRow.tsx` | E2E |
+| 項目名と値の表の行 | `src/components/KvRow.tsx`（値が長い表には `.kv-stacked` を付ける。スマートフォンで項目名が値の上に入る。表・行・セルの `role` も明示する） | E2E |
+| 「サンプル」「クリア」のボタン | `src/components/InputActions.tsx` | 静的検査（ボタンの文言を画面で直接書かない） |
 | 見出し付きの入力・出力の欄 | `src/components/Pane.tsx` | 静的検査（`pane`・`pane-head` のクラスを直接書かない） |
 | バッジ（件数・種類・判定の結果） | `src/components/Badge.tsx` | 静的検査（`badge` のクラスを直接書かない）・`src/styles.contrast.test.ts` |
 | 件数の多い一覧 | `src/lib/listPreview.ts` の `previewList`・`src/components/ListRest.tsx` | `src/lib/listPreview.test.ts` |

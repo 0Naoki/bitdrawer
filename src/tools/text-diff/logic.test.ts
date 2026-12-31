@@ -1,4 +1,5 @@
 /** 検査の対象：logic.ts・myers.ts・unified.ts（専用のテストファイルを置かないファイルも、ここでまとめて検査する）。大量行の検査は、参照実装（rowReference.testing.ts）と本番の preview.ts の両方に向ける */
+import fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DIFF_TIMEOUT_MS, crlfFlags, diffChars, diffText, diffLines } from './logic';
 import { diffSequencesWithStatus, type DiffOp } from './myers';
@@ -34,15 +35,14 @@ describe('diffSequences', () => {
     expect(ops.filter((o) => o.type !== 'equal').length).toBe(5);
   });
 
+  /** 失敗したときは、表示された seed と path を fc.assert の引数に足すと同じ入力で再現できる */
   it('ランダムな入力でも常に復元できる', () => {
-    for (let t = 0; t < 300; t++) {
-      const gen = () => Array.from({ length: Math.floor(Math.random() * 12) }, () => 'abc'.charAt(Math.floor(Math.random() * 3)));
-      const a = gen();
-      const b = gen();
+    const list = fc.array(fc.constantFrom('a', 'b', 'c'), { maxLength: 11 });
+    fc.assert(fc.property(list, list, (a, b) => {
       const ops = diffSequences(a, b);
       expect(apply(a, b, ops).join('')).toBe(b.join(''));
       expect(ops.filter((o) => o.type !== 'insert').length).toBe(a.length);
-    }
+    }), { numRuns: 300 });
   });
 
   it('常に最短の編集手順になる（動的計画法の LCS と比較）', () => {
@@ -52,13 +52,11 @@ describe('diffSequences', () => {
         for (let j = 1; j <= b.length; j++) dp[i]![j] = a[i - 1] === b[j - 1] ? dp[i - 1]![j - 1]! + 1 : Math.max(dp[i - 1]![j]!, dp[i]![j - 1]!);
       return dp[a.length]![b.length]!;
     };
-    for (let t = 0; t < 500; t++) {
-      const gen = () => Array.from({ length: Math.floor(Math.random() * 25) }, () => 'abcd'.charAt(Math.floor(Math.random() * 4)));
-      const a = gen();
-      const b = gen();
+    const list = fc.array(fc.constantFrom('a', 'b', 'c', 'd'), { maxLength: 24 });
+    fc.assert(fc.property(list, list, (a, b) => {
       const edits = diffSequences(a, b).filter((o) => o.type !== 'equal').length;
       expect(edits).toBe(a.length + b.length - 2 * lcs(a, b));
-    }
+    }), { numRuns: 500 });
   });
 
   it('大きな入力でも正しく復元できる', () => {

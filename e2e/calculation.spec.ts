@@ -10,7 +10,7 @@ import { type Page } from '@playwright/test';
 import { CROSS_BROWSER } from './tags';
 import { pasteLargeInput } from './paste';
 import { downloadedText, pickFile } from './files';
-import { openPalette } from './app';
+import { openPalette, settleRendering } from './app';
 import { captureClipboard, copiedText, copiedLength } from './clipboard';
 
 test('テキスト差分：短い貼り付けのCRLFをunifiedコピーに保持する', CROSS_BROWSER, async ({ page }) => {
@@ -31,7 +31,7 @@ test('テキスト差分：全文は操作時だけ準備し、入力変更で�
     w.patchRequests = 0;
     w.holdPatch = true;
     window.Worker = class extends NativeWorker {
-      postMessage(message: unknown): void {
+      override postMessage(message: unknown): void {
         if ((message as { tool?: string }).tool === 'diffUnified') {
           w.patchRequests = (w.patchRequests ?? 0) + 1;
           const request = message as { inputSize: number };
@@ -77,7 +77,7 @@ test('テキスト差分：全文の準備が失敗しても再試行できる',
     const NativeWorker = window.Worker;
     let fail = true;
     window.Worker = class extends NativeWorker {
-      postMessage(message: unknown): void {
+      override postMessage(message: unknown): void {
         if (fail && (message as { tool?: string }).tool === 'diffUnified') {
           fail = false;
           queueMicrotask(() => this.dispatchEvent(new MessageEvent('message', { data: { ok: false, error: '全文の準備に失敗' } })));
@@ -122,7 +122,7 @@ test('CSV変換：Workerを中断でき、次の入力で古い結果を表示�
   await page.addInitScript(() => {
     const NativeWorker = window.Worker;
     window.Worker = class extends NativeWorker {
-      postMessage(message: unknown): void {
+      override postMessage(message: unknown): void {
         if ((message as { tool?: string; input?: string }).tool === 'csv' && (message as { input: string }).input.includes('__HOLD__')) {
           (window as Window & { csvHeld?: boolean }).csvHeld = true;
           return;
@@ -175,7 +175,7 @@ test('大容量計算：計算中も操作でき、中断後の古い結果を�
   await page.addInitScript(() => {
     const NativeWorker = window.Worker;
     window.Worker = class extends NativeWorker {
-      postMessage(message: unknown): void {
+      override postMessage(message: unknown): void {
         if ((message as { input?: string }).input?.includes('__SLOW__')) {
           (window as Window & { calculationHeld?: boolean }).calculationHeld = true;
           /**
@@ -201,11 +201,9 @@ test('大容量計算：計算中も操作でき、中断後の古い結果を�
   await page.getByRole('textbox', { name: '入力', exact: true }).fill('{"fresh":true}');
   await expect(page.getByRole('textbox', { name: '出力', exact: true })).toHaveValue('{\n  "fresh": true\n}');
   /** 終了した Worker の結果が遅れて届いても、現在の出力を上書きさせない */
-  await page.evaluate(async () => {
-    (window as Window & { deliverLate?: () => void }).deliverLate?.();
-    /** 上書きされるなら画面に反映されるまで待ってから確かめる */
-    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-  });
+  await page.evaluate(() => (window as Window & { deliverLate?: () => void }).deliverLate?.());
+  /** 上書きされるなら画面に反映されるまで待ってから確かめる */
+  await settleRendering(page);
   await expect(page.getByRole('textbox', { name: '出力', exact: true })).toHaveValue('{\n  "fresh": true\n}');
 });
 
@@ -215,7 +213,7 @@ test('大容量計算：10秒で中断し、同じ入力を再計算できる', 
     const NativeWorker = window.Worker;
     let hold = true;
     window.Worker = class extends NativeWorker {
-      postMessage(message: unknown): void {
+      override postMessage(message: unknown): void {
         if (hold && (message as { input?: string }).input?.includes('__TIMEOUT__')) {
           hold = false;
           (window as Window & { calculationHeld?: boolean }).calculationHeld = true;
@@ -265,7 +263,8 @@ test('大容量CSV：上限内の大きなファイルは、入力欄に先頭�
   await expect(page.getByText(/大きな入力のため、通常は先頭/)).toBeVisible();
   const shown = await page.getByRole('textbox', { name: '入力（CSV）', exact: true }).inputValue();
   expect(shown.length).toBeLessThan(100_000);
-  await expect(page.getByRole('textbox', { name: '出力（JSON）', exact: true })).toHaveValue(/"name": "abcdefghij"/);
+  /** Worker の結果を待つ。単独でも約2秒かかり、並列実行の負荷で既定の5秒を超えることがある */
+  await expect(page.getByRole('textbox', { name: '出力（JSON）', exact: true })).toHaveValue(/"name": "abcdefghij"/, { timeout: 15_000 });
 });
 
 test('テキスト差分：大きな入力もWorkerで計算し、変わらない行を対応づける', CROSS_BROWSER, async ({ page }) => {
@@ -302,7 +301,7 @@ test('テキスト差分：計算中は旧結果を表示してコピーを無�
   await page.addInitScript(() => {
     const NativeWorker = window.Worker;
     window.Worker = class extends NativeWorker {
-      postMessage(message: unknown): void {
+      override postMessage(message: unknown): void {
         const request = message as { tool?: string; input?: string };
         if (request.tool === 'diff' && request.input === '__FAIL__') {
           queueMicrotask(() => this.dispatchEvent(new MessageEvent('message', {

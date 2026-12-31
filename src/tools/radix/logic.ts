@@ -124,6 +124,9 @@ export const OP_LABELS: Record<BitOp, string> = {
   ushr: '>>>',
 };
 
+/** シフト演算か（2つ目の値を、ビット列ではなくシフト量として扱う） */
+export const isShift = (op: BitOp): boolean => op === 'shl' || op === 'shr' || op === 'ushr';
+
 /** シフト量の上限（BigInt は大きなシフトでもそのまま計算するため、画面が固まらないよう制限する） */
 export const MAX_SHIFT = 4096;
 
@@ -135,9 +138,9 @@ export const MAX_SHIFT = 4096;
  */
 export function bitOp(op: BitOp, a: bigint, b: bigint, width: Width): bigint {
   const A = toUnsigned(a, width);
-  const isShift = op === 'shl' || op === 'shr' || op === 'ushr';
-  if (isShift && (b < 0n || b > BigInt(MAX_SHIFT))) throw new Error(`シフト量は 0 〜 ${formatNumber(MAX_SHIFT)} で指定してください`);
-  const B = isShift ? b : op === 'not' ? 0n : toUnsigned(b, width);
+  const shift = isShift(op);
+  if (shift && (b < 0n || b > BigInt(MAX_SHIFT))) throw new Error(`シフト量は 0 〜 ${formatNumber(MAX_SHIFT)} で指定してください`);
+  const B = shift ? b : op === 'not' ? 0n : toUnsigned(b, width);
   const mask = width === 0 ? null : pow2(width) - 1n;
   const fit = (v: bigint) => (mask === null ? v : v & mask);
   switch (op) {

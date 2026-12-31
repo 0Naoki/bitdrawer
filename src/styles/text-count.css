@@ -2,20 +2,20 @@
    文字数・バイト数
    ========================================================= */
 .char-glyph {
-  font-size: 18px;
+  font-size: var(--font-xl);
 }
 
 .line-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--font-sm);
 }
 
 .line-table th {
   position: sticky;
   top: 0;
   background: var(--surface-2);
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--muted);
   text-align: left;
   padding: 6px 10px;
@@ -46,7 +46,7 @@
 
 .over-by {
   margin-left: 6px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--bad);
   font-weight: 600;
 }
@@ -54,7 +54,7 @@
 /* 行の中の、選んだ文字コードで表現できない文字（色は .badge-bad と同じ組み合わせ） */
 .char-bad {
   padding: 0 2px;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: var(--bad-soft);
   color: var(--bad);
   outline: 1px solid var(--bad);

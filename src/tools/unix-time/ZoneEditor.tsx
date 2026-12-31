@@ -8,8 +8,10 @@ import { isImeComposing } from '../../lib/keyboard';
 export function ZoneEditor({ zones, setZones }: { zones: Zone[]; setZones: (update: (previous: Zone[]) => Zone[]) => void }) {
   const [draft, setDraft] = useState('');
   const all = useMemo(availableZones, []);
-  /** 「asia/tokyo」も受け付けるため、正式な表記（Asia/Tokyo）にそろえてから重複を確かめる */
-  /** canonicalZone が null なら存在しない名前なので、isValidZone で試し直さない（打つたびに例外を2回作らないように） */
+  /**
+   * 「asia/tokyo」も受け付けるため、正式な表記（Asia/Tokyo）にそろえてから重複を確かめる。
+   * canonicalZone が null なら存在しない名前なので、isValidZone で試し直さない（打つたびに例外を2回作らないように）。
+   */
   const canonical = canonicalZone(draft);
   const name = canonical ?? draft.trim();
   const error = name && canonical === null ? `タイムゾーン「${detailPreview(name)}」が見つかりません（例：America/New_York）` : '';
@@ -45,7 +47,7 @@ export function ZoneEditor({ zones, setZones }: { zones: Zone[]; setZones: (upda
             if (e.key === 'Enter' && !isImeComposing(e)) add();
           }}
         />
-        <button type="button" className="btn" onClick={add} disabled={!name || !!error}>
+        <button type="button" className="btn btn-ghost" onClick={add} disabled={!name || !!error}>
           追加
         </button>
       </div>

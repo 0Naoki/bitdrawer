@@ -5,12 +5,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { parseJwt } from './logic';
-
-/** UTF-8 の Base64URL（パディングなし） */
-function base64Url(text: string): string {
-  const binary = Array.from(new TextEncoder().encode(text), (b) => String.fromCharCode(b)).join('');
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
+import { base64Url } from './tokens.fixtures';
 
 /** JSON のオブジェクト（ヘッダ・ペイロード）。exp・iat などの時刻クレームと、日本語・絵文字のキーを含めて作る */
 const objectArb = fc.oneof(

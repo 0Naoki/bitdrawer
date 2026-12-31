@@ -120,7 +120,7 @@ const CASES = [
       ['変更前', Array.from({ length: rows }, (_, i) => `${i} ${line}`).join('\n')],
       ['変更後', Array.from({ length: rows }, (_, i) => (i % 10 === 0 ? `${i} 変更した行` : `${i} ${line}`)).join('\n')],
     ],
-    done: (rows) => !document.querySelector('[data-calculation-state="pending"]') && document.querySelector('.badge-add')?.textContent === `+${rows / 10} 行`,
+    done: (rows) => !document.querySelector('[data-calculation-state="pending"]') && document.querySelector('.badge-add')?.textContent === `+${(rows / 10).toLocaleString('ja-JP')} 行`,
   },
   {
     tool: 'base64',
@@ -213,7 +213,7 @@ const SUBNET_CASES = [
     tab: '重複チェック',
     line: '10.0.0.0/32',
     inputs: (rows) => [['CIDR の一覧（1行に1つ。後ろに名前を書けます）', subnetInput(rows, '/32')]],
-    done: (rows) => document.querySelector('.notice.good')?.textContent === `${rows} 件の範囲に、重なりはありません。`,
+    done: (rows) => document.querySelector('.notice.good')?.textContent === `${rows.toLocaleString('ja-JP')} 件の範囲に、重なりはありません。`,
   },
 ];
 

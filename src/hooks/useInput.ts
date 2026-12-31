@@ -17,13 +17,13 @@ import { hasInputSaveFailure, isClearingData, readInput, saveInput, setInputSave
 export function useInput(key: InputKey, initial = '') {
   const [value, setInput] = useState(() => readInput(key, initial));
   const latestInput = useRef(value);
-  const failureId = useRef(Symbol(key)).current;
+  const [failureId] = useState(() => Symbol(key));
   /** 保存の直前の全消去の確認は saveInput の中で行う（消去世代を読み直すため）。setValue の isClearingData は、全消去の途中にこのタブのメモリの値を変えないためのもの */
   const save = useCallback((next: string) => {
     try {
       if (saveInput(key, next, initial) && hasInputSaveFailure(failureId)) setInputSaveFailure(failureId, null);
     } catch {
-      setInputSaveFailure(failureId, { id: failureId, read: () => latestInput.current, retry: () => save(latestInput.current) });
+      setInputSaveFailure(failureId, { read: () => latestInput.current, retry: () => save(latestInput.current) });
     }
   }, [failureId, initial, key]);
   useEffect(() => () => setInputSaveFailure(failureId, null), [failureId]);

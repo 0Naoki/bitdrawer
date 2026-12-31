@@ -53,7 +53,6 @@ export function Splitter({ cloud }: { cloud: boolean }) {
           className="input mono input-num-wide"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          spellCheck={false}
           autoComplete="off"
           placeholder="10.0.0.0/16 / 2001:db8::/48"
         />
@@ -106,6 +105,7 @@ export function Splitter({ cloud }: { cloud: boolean }) {
       {base?.ok && mode === 'vlsm' && (
         <>
           <LargeTextInput limit={MAX_CALCULATION_INPUT}
+            title="サブネットの名前と必要なホスト数（1行に1つ）"
             label="サブネットの名前と必要なホスト数（1行に1つ）"
             className="code code-short"
             value={requestsText}
@@ -120,23 +120,19 @@ export function Splitter({ cloud }: { cloud: boolean }) {
 }
 
 function EqualSplit6({ network, prefix, newPrefix, cloud }: { network: bigint; prefix: number; newPrefix: number; cloud: boolean }) {
-  const p = newPrefix;
-  const result = useMemo(() => {
-    return attempt(() => splitNetwork6(network, prefix, p));
-  }, [network, prefix, p]);
+  const result = useMemo(() => attempt(() => splitNetwork6(network, prefix, newPrefix)), [network, prefix, newPrefix]);
   if (!result.ok) return <ErrorText message={result.error} />;
-  const rows = result.subnets.map((n) => ({ n }));
   /** 大きさはどのサブネットも同じなので、先頭の1件だけで求める */
   const first = result.subnets[0];
-  const usable = first === undefined ? 0n : subnetInfo6(first, p, cloud).usable;
+  const usable = first === undefined ? 0n : subnetInfo6(first, newPrefix, cloud).usable;
   return (
     <>
       <div className="status-row">
         <Badge>{formatCount(result.count)} 個のサブネット</Badge>
         <Badge>1つあたり {formatCount(usable)} アドレス</Badge>
-        <CopyButton text={rows.map((r) => `${formatIpv6(r.n)}/${p}`).join('\n')} label={result.count > BigInt(MAX_ROWS) ? `先頭${formatNumber(MAX_ROWS)}件をコピー` : '一覧をコピー'} />
+        <CopyButton text={result.subnets.map((subnet) => `${formatIpv6(subnet)}/${newPrefix}`).join('\n')} label={result.count > BigInt(MAX_ROWS) ? `先頭${formatNumber(MAX_ROWS)}件をコピー` : '一覧をコピー'} />
       </div>
-      {result.count > BigInt(MAX_ROWS) && <SplitOutput input={`${formatIpv6(network)}/${prefix}`} newPrefix={p} />}
+      {result.count > BigInt(MAX_ROWS) && <SplitOutput input={`${formatIpv6(network)}/${prefix}`} newPrefix={newPrefix} />}
       <div className="table-scroll">
         <table className="data-table">
           <thead>
@@ -146,11 +142,11 @@ function EqualSplit6({ network, prefix, newPrefix, cloud }: { network: bigint; p
             </tr>
           </thead>
           <tbody>
-            {rows.map((r, i) => (
+            {result.subnets.map((subnet, i) => (
               <tr key={i}>
                 <td>{i + 1}</td>
                 <td className="mono">
-                  {formatIpv6(r.n)}/{p}
+                  {formatIpv6(subnet)}/{newPrefix}
                 </td>
               </tr>
             ))}
@@ -167,22 +163,19 @@ function EqualSplit6({ network, prefix, newPrefix, cloud }: { network: bigint; p
 }
 
 function EqualSplit({ network, prefix, newPrefix, cloud }: { network: number; prefix: number; newPrefix: number; cloud: boolean }) {
-  const result = useMemo(() => {
-    return attempt(() => splitNetwork(network, prefix, newPrefix));
-  }, [network, prefix, newPrefix]);
+  const result = useMemo(() => attempt(() => splitNetwork(network, prefix, newPrefix)), [network, prefix, newPrefix]);
   if (!result.ok) return <ErrorText message={result.error} />;
-  const p = newPrefix;
-  const rows = result.subnets.map((n) => ({ n, info: subnetInfo(n, p, cloud) }));
+  const rows = result.subnets.map((subnet, i) => ({ key: String(i), name: String(i + 1), network: subnet, prefix: newPrefix, info: subnetInfo(subnet, newPrefix, cloud) }));
 
   return (
     <>
       <div className="status-row">
         <Badge>{formatNumber(result.count)} 個のサブネット</Badge>
         <Badge>1つあたり {formatNumber(rows[0]?.info.usable ?? 0)} ホスト</Badge>
-        <CopyButton text={rows.map((r) => cidr(r.n, p)).join('\n')} label={result.count > MAX_ROWS ? `先頭${formatNumber(MAX_ROWS)}件をコピー` : '一覧をコピー'} />
+        <CopyButton text={result.subnets.map((subnet) => cidr(subnet, newPrefix)).join('\n')} label={result.count > MAX_ROWS ? `先頭${formatNumber(MAX_ROWS)}件をコピー` : '一覧をコピー'} />
       </div>
-      {result.count > MAX_ROWS && <SplitOutput input={cidr(network, prefix)} newPrefix={p} />}
-      <SubnetRows rows={rows.map((r, i) => ({ key: String(i), name: String(i + 1), network: r.n, prefix: p, info: r.info }))} />
+      {result.count > MAX_ROWS && <SplitOutput input={cidr(network, prefix)} newPrefix={newPrefix} />}
+      <SubnetRows rows={rows} />
       {result.count > MAX_ROWS && (
         <p className="hint">
           先頭 {formatNumber(MAX_ROWS)} 個を表示しています（全 {formatNumber(result.count)} 個）。

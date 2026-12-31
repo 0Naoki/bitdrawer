@@ -88,7 +88,7 @@ function parsePart(part: string, name: string): Part {
   try {
     json = serializeJsonTree(root, '  ', false, MAX_FORMATTED);
   } catch {
-    /** 深い入れ子ではインデントで出力が大きく膨らみ、画面の処理で整形すると止まるため、上限を超えたら元のテキストのまま表示する */
+    /** 深い入れ子ではインデントで出力が大きく膨らみ、Worker での生成と画面への転送が重くなるため、上限を超えたら元のテキストのまま表示する */
     return { value: record, json: text, warnings: [...prefixed, `${name}：整形すると大きくなりすぎるため、デコードしたテキストをそのまま表示しています`], entries };
   }
   return { value: record, json, warnings: prefixed, entries };
@@ -98,7 +98,7 @@ function parsePart(part: string, name: string): Part {
  * 整形結果の上限（UTF-16 の単位）。インデントで膨らむ出力の生成・転送量を抑える。
  * 超えたときは元のテキストを表示するので、内容は失われない
  */
-const MAX_FORMATTED = 2_000_000;
+export const MAX_FORMATTED = 2_000_000;
 
 const partsOf = (token: string) => token.trim().replace(/^Bearer\s+/i, '').split('.');
 

@@ -1,6 +1,14 @@
 /** 検査の対象：logic.ts・count.ts・encoding.ts・invisible.ts・issues.ts・characterDetails.ts（全件出力との整合はreports.test.tsでも検査する） */
 import { describe, expect, it } from 'vitest';
 import { countText } from './count';
+import { countInputPreviewLimit } from './characterDetails';
+import { eucjpBytesOf, reasonOf, sjisBytesOf, utf8Length, vendorKindOf } from './encoding';
+import { decodeInspectionFile, inspectInvisible } from './invisible';
+import { analysisOf, linesPage, measureText, measureOf, selectLines, splitByEncodable, type PageOptions, type TextAnalysis } from './logic';
+
+/** テストの補助：画面と同じく、全文を計測（Worker の measureText）してから、1ページ分を合わせる（analysisOf） */
+const analyzeText = (input: string, options: Parameters<typeof measureText>[1] & PageOptions): TextAnalysis =>
+  analysisOf(input, measureText(input, options), options);
 
 it('改行の前後の書記素を結合せず、改行の数え方だけを変える', () => {
   const segmenter = new Intl.Segmenter('ja', { granularity: 'grapheme' });
@@ -13,14 +21,6 @@ it('改行の前後の書記素を結合せず、改行の数え方だけを変�
     }
   }
 });
-import { countInputPreviewLimit } from './characterDetails';
-import { eucjpBytesOf, reasonOf, sjisBytesOf, utf8Length, vendorKindOf } from './encoding';
-import { decodeInspectionFile, inspectInvisible } from './invisible';
-import { analysisOf, linesPage, measureText, measureOf, selectLines, splitByEncodable, type PageOptions, type TextAnalysis } from './logic';
-
-/** テストの補助：画面と同じく、全文を計測（Worker の measureText）してから、1ページ分を合わせる（analysisOf） */
-const analyzeText = (input: string, options: Parameters<typeof measureText>[1] & PageOptions): TextAnalysis =>
-  analysisOf(input, measureText(input, options), options);
 
 it('ページ送りは選択した行だけを読み、条件変更で選択を作り直す', () => {
   const text = 'a\nbb\n'.repeat(500);

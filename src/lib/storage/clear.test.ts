@@ -3,16 +3,29 @@
  * テストを移動・統合するときは、ここに挙げた入力とアサーションを削らずに引き継ぐ。
  *
  * - [R009] 全消去の順序と遅れた通知：消去世代を記録してから削除すること。再試行で共有領域の削除や消去世代の更新を行わず、キーの列挙失敗や同じ内容の再保存があっても、消去後に別タブで保存された入力・設定を残すこと
- * - 戻る・進むのキャッシュ：キャッシュから戻ったタブも、離れていた間に消去世代が変わっていれば、タブ内データを消すこと
+ * - [R011] 離れていた間の全消去（戻る・進むのキャッシュ）：キャッシュから戻ったタブも、離れていた間に消去世代が変わっていれば、タブ内データを消すこと
  * - [R010] 取りこぼした通知：起動から受け取りの登録までの間の全消去や、世代の記録の通知を取りこぼした場合も、世代のずれに気づいてタブ内データを消すこと
- * - 起動時の消去失敗：旧世代の入力を削除できない間は復元・保存を止め、通知登録後に失敗を示し、自分のタブだけを再試行すること
+ * - [R011] 離れていた間の全消去（起動時の消去失敗）：旧世代の入力を削除できない間は復元・保存を止め、通知登録後に失敗を示し、自分のタブだけを再試行すること
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearOfflineData } from '../offline/clear';
-vi.mock('../offline/clear', () => ({ clearOfflineData: vi.fn(async () => true) }));
-beforeEach(() => { vi.mocked(clearOfflineData).mockReset().mockResolvedValue(true); });
 import { APP_PREFIX, INPUT_PREFIX } from './io';
 import { memoryStorage } from './memory.fixtures';
+
+vi.mock('../offline/clear', () => ({ clearOfflineData: vi.fn(async () => true) }));
+beforeEach(() => {
+  /** 消去の状態はモジュールが持つため、テストごとに読み込み直す */
+  vi.resetModules();
+  vi.mocked(clearOfflineData).mockReset().mockResolvedValue(true);
+});
+
+/** 保存領域とイベントの届き先を差し替える。BroadcastChannel はない環境にし、通知は target への storage イベントだけで届く */
+function stubBrowser(local: Partial<Storage>, session: Partial<Storage>, target = new EventTarget()): void {
+  vi.stubGlobal('window', target);
+  vi.stubGlobal('localStorage', local);
+  vi.stubGlobal('sessionStorage', session);
+  vi.stubGlobal('BroadcastChannel', undefined);
+}
 
 /**
  * 保存データの全消去（clear.ts）のテスト。
@@ -22,18 +35,14 @@ describe('保存データの全消去', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('起動時に旧世代の入力を削除できなければ復元と保存を止め、通知登録後に再試行できる', async () => {
-    vi.resetModules();
     const input = `${INPUT_PREFIX}json`;
     const local = memoryStorage({ [`${APP_PREFIX}event:clear`]: 'after', [`${APP_PREFIX}pref:theme`]: '"dark"' });
     const session = memoryStorage({ [input]: 'old-input', [`${APP_PREFIX}event:tab-generation`]: 'before' });
     let fail = true;
-    vi.stubGlobal('localStorage', local);
-    vi.stubGlobal('sessionStorage', { ...session, get length() { return session.length; }, removeItem: (key: string) => {
+    stubBrowser(local, { ...session, get length() { return session.length; }, removeItem: (key: string) => {
       if (fail && key === input) throw new DOMException('denied', 'SecurityError');
       session.removeItem(key);
     } });
-    vi.stubGlobal('window', new EventTarget());
-    vi.stubGlobal('BroadcastChannel', undefined);
     vi.stubGlobal('navigator', {});
     const { prepareStorage, readInput, saveInput, isClearingData, subscribeClearData } = await import('./index');
     prepareStorage(['json']);
@@ -54,7 +63,6 @@ describe('保存データの全消去', () => {
   });
 
   it('ストレージが使えなくてもタブ間通知でタブ内データを消し、重複通知を無視する', async () => {
-    vi.resetModules();
     const { subscribeClearData, isClearingData, saveInput } = await import('./index');
     const session = memoryStorage({ [`${INPUT_PREFIX}base64`]: 'secret', other: 'keep' });
     let receive: ((event: { data: string }) => void) | null = null;
@@ -83,15 +91,11 @@ describe('保存データの全消去', () => {
 
   for (const key of [null, `${APP_PREFIX}event:clear`]) {
     it(`保存設定がなくても全消去通知（${key ?? 'clear()'}）でタブ内データを消す`, async () => {
-      vi.resetModules();
       const { subscribeClearData } = await import('./index');
       const target = new EventTarget();
       const local = memoryStorage();
       const session = memoryStorage({ [`${INPUT_PREFIX}base64`]: 'secret' });
-      vi.stubGlobal('window', target);
-      vi.stubGlobal('localStorage', local);
-      vi.stubGlobal('sessionStorage', session);
-      vi.stubGlobal('BroadcastChannel', undefined);
+      stubBrowser(local, session, target);
       const listener = vi.fn();
       const unsubscribe = subscribeClearData(listener);
       target.dispatchEvent(Object.assign(new Event('storage'), { key, newValue: key ? '1' : null, storageArea: local }));
@@ -103,14 +107,10 @@ describe('保存データの全消去', () => {
 
   it('回帰：戻る・進むのキャッシュから戻ったとき、離れていた間に消去世代が変わっていればタブ内データを消す', async () => {
     /** キャッシュにある間は storage イベントも BroadcastChannel も届かず、戻ったタブに消去前の入力が残っていた */
-    vi.resetModules();
     const local = memoryStorage({ [`${APP_PREFIX}event:clear`]: 'before' });
     const session = memoryStorage({ [`${INPUT_PREFIX}base64`]: 'secret' });
     const target = new EventTarget();
-    vi.stubGlobal('window', target);
-    vi.stubGlobal('localStorage', local);
-    vi.stubGlobal('sessionStorage', session);
-    vi.stubGlobal('BroadcastChannel', undefined);
+    stubBrowser(local, session, target);
     const { subscribeClearData } = await import('./index');
     const listener = vi.fn();
     const unsubscribe = subscribeClearData(listener);
@@ -132,13 +132,9 @@ describe('保存データの全消去', () => {
 
   it('回帰：起動から受け取りの登録までの間に別タブで全消去されても、登録の直後にタブ内データを消す', async () => {
     /** 通知は登録前に届いて失われ、世代のずれで保存だけが黙って止まり続けていた（入力は消えず、再読み込みもされない） */
-    vi.resetModules();
     const local = memoryStorage({ [`${APP_PREFIX}event:clear`]: 'before' });
     const session = memoryStorage({ [`${INPUT_PREFIX}base64`]: 'secret' });
-    vi.stubGlobal('window', new EventTarget());
-    vi.stubGlobal('localStorage', local);
-    vi.stubGlobal('sessionStorage', session);
-    vi.stubGlobal('BroadcastChannel', undefined);
+    stubBrowser(local, session);
     const { subscribeClearData } = await import('./index');
     /** 別タブの全消去（世代の記録）が、このタブの受け取りの登録より先に起きる */
     local.setItem(`${APP_PREFIX}event:clear`, 'after');
@@ -152,14 +148,10 @@ describe('保存データの全消去', () => {
   });
 
   it('回帰：世代の記録の通知を取りこぼしても、ほかのキーの storage イベントで世代のずれに気づいてタブ内データを消す', async () => {
-    vi.resetModules();
     const local = memoryStorage({ [`${APP_PREFIX}event:clear`]: 'before' });
     const session = memoryStorage({ [`${INPUT_PREFIX}base64`]: 'secret' });
     const target = new EventTarget();
-    vi.stubGlobal('window', target);
-    vi.stubGlobal('localStorage', local);
-    vi.stubGlobal('sessionStorage', session);
-    vi.stubGlobal('BroadcastChannel', undefined);
+    stubBrowser(local, session, target);
     const { subscribeClearData } = await import('./index');
     const listener = vi.fn();
     const unsubscribe = subscribeClearData(listener);
@@ -175,14 +167,10 @@ describe('保存データの全消去', () => {
   });
 
   it('通知を受けたタブは共有領域に触れず、消去後に別タブが保存した入力と設定を残す', async () => {
-    vi.resetModules();
     const local = memoryStorage({ [`${APP_PREFIX}event:clear`]: 'before' });
     const session = memoryStorage({ [`${INPUT_PREFIX}base64`]: 'old tab' });
     const target = new EventTarget();
-    vi.stubGlobal('window', target);
-    vi.stubGlobal('localStorage', local);
-    vi.stubGlobal('sessionStorage', session);
-    vi.stubGlobal('BroadcastChannel', undefined);
+    stubBrowser(local, session, target);
     /** 消去前に開いていたタブ */
     const { subscribeClearData, isClearingData } = await import('./index');
     const listener = vi.fn();
@@ -204,7 +192,6 @@ describe('保存データの全消去', () => {
   });
 
   it('通知を受けたタブの再試行は、自分のタブ内データだけを消し直し、別タブの新しい保存を残す', async () => {
-    vi.resetModules();
     const local = memoryStorage({ [`${APP_PREFIX}event:clear`]: 'before' });
     const session = memoryStorage({ [`${INPUT_PREFIX}base64`]: 'old tab' });
     let failRemoval = true;
@@ -214,10 +201,7 @@ describe('保存データの全消去', () => {
       remove(key);
     };
     const target = new EventTarget();
-    vi.stubGlobal('window', target);
-    vi.stubGlobal('localStorage', local);
-    vi.stubGlobal('sessionStorage', session);
-    vi.stubGlobal('BroadcastChannel', undefined);
+    stubBrowser(local, session, target);
     const { subscribeClearData } = await import('./index');
     const listener = vi.fn();
     const unsubscribe = subscribeClearData(listener);
@@ -242,7 +226,6 @@ describe('保存データの全消去', () => {
   describe('消去を始めたタブの再試行は、失敗した処理だけをやり直し、消去後に別タブが保存した入力を残す', () => {
     const NEW_INPUT = `${INPUT_PREFIX}base64`;
     async function start(failing: { session?: boolean; localKey?: string; record?: boolean; list?: boolean }) {
-      vi.resetModules();
       const local = memoryStorage({ [`${INPUT_PREFIX}json`]: 'secret', [`${APP_PREFIX}json:indent`]: '4' });
       const session = memoryStorage({ [`${INPUT_PREFIX}diff:before`]: 'secret' });
       const fail = { ...failing };
@@ -266,10 +249,7 @@ describe('保存データの全消去', () => {
         if (fail.session) throw new Error('削除不可');
         removeSession(key);
       };
-      vi.stubGlobal('window', new EventTarget());
-      vi.stubGlobal('localStorage', local);
-      vi.stubGlobal('sessionStorage', session);
-      vi.stubGlobal('BroadcastChannel', undefined);
+      stubBrowser(local, session);
       const { subscribeClearData, clearAllData } = await import('./index');
       const listener = vi.fn();
       const unsubscribe = subscribeClearData(listener);
@@ -330,7 +310,6 @@ describe('保存データの全消去', () => {
   });
 
   it('消去を始めたタブは、消去世代を記録してから共有領域とタブ内のデータを消す', async () => {
-    vi.resetModules();
     const local = memoryStorage({ [`${INPUT_PREFIX}json`]: 'secret', [`${APP_PREFIX}json:indent`]: '4', other: 'keep' });
     const session = memoryStorage({ [`${INPUT_PREFIX}base64`]: 'secret' });
     const recordedBeforeRemoval: boolean[] = [];
@@ -339,10 +318,7 @@ describe('保存データの全消去', () => {
       recordedBeforeRemoval.push(local.getItem(`${APP_PREFIX}event:clear`) !== null);
       remove(key);
     };
-    vi.stubGlobal('window', new EventTarget());
-    vi.stubGlobal('localStorage', local);
-    vi.stubGlobal('sessionStorage', session);
-    vi.stubGlobal('BroadcastChannel', undefined);
+    stubBrowser(local, session);
     const { subscribeClearData, clearAllData } = await import('./index');
     const listener = vi.fn();
     const unsubscribe = subscribeClearData(listener);
@@ -355,17 +331,13 @@ describe('保存データの全消去', () => {
   });
 
   it('消去世代を先に記録できなくても、消して空きを作ってから記録し直す', async () => {
-    vi.resetModules();
     const local = memoryStorage({ [`${INPUT_PREFIX}json`]: 'large' });
     const set = local.setItem;
     local.setItem = (key: string, value: string) => {
       if (local.getItem(`${INPUT_PREFIX}json`) !== null) throw new DOMException('容量不足', 'QuotaExceededError');
       set(key, value);
     };
-    vi.stubGlobal('window', new EventTarget());
-    vi.stubGlobal('localStorage', local);
-    vi.stubGlobal('sessionStorage', memoryStorage());
-    vi.stubGlobal('BroadcastChannel', undefined);
+    stubBrowser(local, memoryStorage());
     const { subscribeClearData, clearAllData } = await import('./index');
     const listener = vi.fn();
     const unsubscribe = subscribeClearData(listener);
@@ -377,15 +349,11 @@ describe('保存データの全消去', () => {
 
   it('起動時の整理で古いキーが消えても、全消去の通知として扱わない', async () => {
     /** 新しく開いたタブは起動時に今の形式で使わないキーを消すため、通知として扱うと、開いているほかのタブを全消去させる */
-    vi.resetModules();
     const { subscribeClearData, isClearingData } = await import('./index');
     const target = new EventTarget();
     const local = memoryStorage();
     const session = memoryStorage({ [`${INPUT_PREFIX}base64`]: 'keep' });
-    vi.stubGlobal('window', target);
-    vi.stubGlobal('localStorage', local);
-    vi.stubGlobal('sessionStorage', session);
-    vi.stubGlobal('BroadcastChannel', undefined);
+    stubBrowser(local, session, target);
     const listener = vi.fn();
     const unsubscribe = subscribeClearData(listener);
     for (const key of [`${APP_PREFIX}unknown:list`, `${APP_PREFIX}unknown:list:json`, `${INPUT_PREFIX}json`, `${APP_PREFIX}json:indent`]) {
@@ -398,16 +366,11 @@ describe('保存データの全消去', () => {
   });
 });
 
-
 it('オフライン用の消去を先に待ち、失敗しても入力を消し、再試行では失敗分だけをやり直す', async () => {
-  vi.resetModules();
   const local = memoryStorage({ [`${APP_PREFIX}pref:theme`]: '"dark"' });
   const session = memoryStorage({ [`${INPUT_PREFIX}json`]: 'input' });
-  vi.stubGlobal('localStorage', local);
-  vi.stubGlobal('sessionStorage', session);
-  vi.stubGlobal('window', new EventTarget());
+  stubBrowser(local, session);
   vi.stubGlobal('navigator', {});
-  vi.stubGlobal('BroadcastChannel', undefined);
   let finishOffline: (value: boolean) => void = () => undefined;
   vi.mocked(clearOfflineData).mockImplementationOnce(() => new Promise((resolve) => { finishOffline = resolve; }));
   const { clearAllData, subscribeClearData } = await import('./clear');
@@ -432,7 +395,6 @@ it('オフライン用の消去を先に待ち、失敗しても入力を消し�
 
 it('通知を受けたタブと起動時の照合では、オフライン用のデータに触れない', async () => {
   /** Cache Storage とSWの登録はオリジンで共有するため、消すのは消去を始めたタブだけ。通知のたびに消すと、再読み込みで登録し直したSWまで消える */
-  vi.resetModules();
   const local = memoryStorage({ [`${APP_PREFIX}event:clear`]: 'after' });
   const session = memoryStorage({ [`${INPUT_PREFIX}json`]: 'old', [`${APP_PREFIX}event:tab-generation`]: 'before' });
   const target = new EventTarget();

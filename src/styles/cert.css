@@ -10,7 +10,7 @@
 }
 
 .ext-oid {
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 400;
 }
 
@@ -30,6 +30,5 @@
 
 .cert-help summary,
 .cert-card summary {
-  cursor: pointer;
   color: var(--accent);
 }

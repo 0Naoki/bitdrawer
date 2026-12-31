@@ -4,9 +4,11 @@
 }
 
 .hash-value {
-  font-size: 13px;
+  font-size: var(--font-sm);
 }
 
+/* 行にも付ける。スマートフォンで縦に組み替えたとき（.kv-stacked）に、セルの間に色の付かない隙間を残さないため */
+.hash-table tr.match,
 .hash-table tr.match td,
 .hash-table tr.match th {
   background: var(--good-soft);

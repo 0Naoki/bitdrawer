@@ -1,4 +1,6 @@
 /**
+ * UNIX時間の画面（拡張年、単位の指定と保存、タイムゾーン、差と期間の計算）の E2E。
+ *
  * 回帰テストとして残す検証（docs/TESTING.md の「既知不具合を守るテスト」で、このファイルが担当）。
  * テストを移動・統合するときは、ここに挙げた入力とアサーションを削らずに引き継ぐ。
  *
@@ -62,8 +64,6 @@ test('UNIX時間：暦の加減算で日時の上限・下限に到達できる'
   await expect(page.locator('.error-text')).toContainText('日時の範囲を超えています');
   await expect(iso).toHaveCount(0);
 });
-
-/** UNIX時間の画面（拡張年、単位の指定と保存、タイムゾーン、差と期間の計算）の E2E */
 
 test('UNIX時間：符号付き6桁の年の ISO 出力を日時入力で読み戻せる', CROSS_BROWSER, async ({ page }) => {
   await page.goto('./#/time');

@@ -43,7 +43,6 @@ export function FloatView() {
         className="input mono"
         value={input}
         onChange={(e) => setInput(e.target.value)}
-        spellCheck={false}
         autoComplete="off"
         placeholder="0.1 / 1e-3 / 0.1 + 0.2"
       />

@@ -1,12 +1,10 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { searchTools } from '../registry';
 import { isImeComposing } from '../lib/keyboard';
 
-type Props = { open: boolean; onClose: () => void };
-
-/** Ctrl+K / ⌘K で開くツール検索 */
-export function CommandPalette({ open, onClose }: Props) {
+/** Ctrl+K / ⌘K で開くツール検索。開いている間だけ描画する（検索語と選択は、開くたびに最初に戻る） */
+export function CommandPalette({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -16,16 +14,13 @@ export function CommandPalette({ open, onClose }: Props) {
   const results = searchTools(query);
 
   useEffect(() => {
-    if (!open) return;
     /** 閉じたときに、開く前に操作していた場所（「ツールを検索」ボタンなど）へフォーカスを戻す */
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setQuery('');
-    setActive(0);
-    requestAnimationFrame(() => inputRef.current?.focus());
+    inputRef.current?.focus();
     return () => {
       if (previous?.isConnected) previous.focus();
     };
-  }, [open]);
+  }, []);
 
   /**
    * 矢印キーで選んだ候補が一覧の外に出ないようにスクロールする。
@@ -37,8 +32,6 @@ export function CommandPalette({ open, onClose }: Props) {
     scrollToActive.current = false;
     document.getElementById(optionId(active))?.scrollIntoView({ block: 'nearest' });
   }, [active, listId]);
-
-  if (!open) return null;
 
   const go = (id: string) => {
     navigate(`/${id}`);

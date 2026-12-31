@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router';
 import { CommandPalette } from './components/CommandPalette';
 import { LiveRegion } from './components/LiveAnnouncer';
 import { usePreference } from './hooks/usePreference';
@@ -49,18 +49,24 @@ export function App() {
   if (clearFailure) {
     return (
       <main className="main">
-        <h1>保存データの全消去</h1>
-        <p role="alert">保存データの一部を消去できませんでした。ブラウザの保存設定を確認して再試行してください。</p>
-        {clearFailure.offlinePending && <p role="alert">オフライン用のデータ（保存したアプリのファイル）を消去できませんでした。再試行では、これも消し直します。</p>}
-        <button type="button" className="btn btn-primary" onClick={clearFailure.retry}>全消去を再試行</button>
-        {clearFailure.sharedPending && (
-          <>
-            <p role="alert">共有の保存データの消去を確認できませんでした。再試行では共有領域を確認します。</p>
-            <button type="button" className="btn btn-ghost" onClick={() => {
-              if (window.confirm('他のタブで新しく保存した内容も含め、現在の保存データをすべて消去しますか？')) clearAllData();
-            }}>現在の保存データをすべて消去</button>
-          </>
-        )}
+        <section className="tool-header">
+          <h1>保存データの全消去</h1>
+          <p role="alert">保存データの一部を消去できませんでした。ブラウザの保存設定を確認して再試行してください。</p>
+          {clearFailure.offlinePending && <p role="alert">オフライン用のデータ（保存したアプリのファイル）を消去できませんでした。再試行では、これも消し直します。</p>}
+          <p>
+            <button type="button" className="btn btn-primary" onClick={clearFailure.retry}>全消去を再試行</button>
+          </p>
+          {clearFailure.sharedPending && (
+            <>
+              <p role="alert">共有の保存データの消去を確認できませんでした。再試行では共有領域を確認します。</p>
+              <p>
+                <button type="button" className="btn btn-ghost" onClick={() => {
+                  if (window.confirm('他のタブで新しく保存した内容も含め、現在の保存データをすべて消去しますか？')) clearAllData();
+                }}>現在の保存データをすべて消去</button>
+              </p>
+            </>
+          )}
+        </section>
       </main>
     );
   }
@@ -90,7 +96,7 @@ export function App() {
         </Routes>
       </main>
 
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
       {/** エラーと判定の結果を、入力が止まってから読み上げる（src/components/LiveAnnouncer.tsx） */}
       <LiveRegion />
     </div>

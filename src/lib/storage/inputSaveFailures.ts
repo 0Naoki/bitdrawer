@@ -1,5 +1,5 @@
 /** 未保存の入力を、使用中の画面内だけで通知する。値そのものは保存しない。 */
-export type InputSaveFailure = { id: symbol; read: () => string; retry: () => void };
+type InputSaveFailure = { read: () => string; retry: () => void };
 const failures = new Map<symbol, InputSaveFailure>();
 const listeners = new Set<() => void>();
 let snapshot: readonly InputSaveFailure[] = [];

@@ -7,14 +7,21 @@
   padding: 10px 12px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  font-size: 14px;
+  border-radius: var(--radius-lg);
+  font-size: var(--font-md);
 }
 
 .option-row label {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-height: 24px;
+}
+
+@media (max-width: 760px) {
+  .option-row label {
+    min-height: 44px;
+  }
 }
 
 .pane-sub {

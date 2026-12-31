@@ -42,38 +42,40 @@ export function Builder({ dialect, onUse }: { dialect: Dialect; onUse: (expressi
   return (
     <details className="panel">
       <summary>式を組み立てる</summary>
-      <div className="toolbar">
-        <Segmented<Frequency> label="頻度" value={frequency} onChange={setFrequency} options={FREQUENCIES} />
-      </div>
-      <div className="toolbar">
-        {frequency === 'minutes' && numberField('何分ごと', interval, setIntervalText, 1, 59)}
-        {frequency === 'monthly' && numberField('日', day, setDay, 1, 31)}
-        {(frequency === 'daily' || frequency === 'weekly' || frequency === 'monthly') && numberField('時', hour, setHour, 0, 23)}
-        {frequency !== 'minutes' && numberField('分', minute, setMinute, 0, 59)}
-      </div>
-      {frequency === 'weekly' && (
-        <div className="toolbar" role="group" aria-label="曜日">
-          {WEEKDAYS_JA.map((name, d) => (
-            <Check
-              key={name}
-              label={name}
-              checked={weekdays.includes(d)}
-              onChange={(checked) => setWeekdays(checked ? [...weekdays, d] : weekdays.filter((w) => w !== d))}
-            />
-          ))}
-        </div>
-      )}
-      {frequency === 'monthly' && toNumber(day) > 28 && (
-        <p className="hint">その日がない月（2月の30日など）は実行しません。</p>
-      )}
-      {result.ok ? (
+      <div className="stack">
         <div className="toolbar">
-          <code className="mono" aria-label="組み立てた式">{result.expression}</code>
-          <button type="button" className="btn btn-primary" onClick={() => onUse(result.expression)}>この式を入れる</button>
+          <Segmented<Frequency> label="頻度" value={frequency} onChange={setFrequency} options={FREQUENCIES} />
         </div>
-      ) : (
-        <ErrorText message={result.error} />
-      )}
+        <div className="toolbar">
+          {frequency === 'minutes' && numberField('何分ごと', interval, setIntervalText, 1, 59)}
+          {frequency === 'monthly' && numberField('日', day, setDay, 1, 31)}
+          {(frequency === 'daily' || frequency === 'weekly' || frequency === 'monthly') && numberField('時', hour, setHour, 0, 23)}
+          {frequency !== 'minutes' && numberField('分', minute, setMinute, 0, 59)}
+        </div>
+        {frequency === 'weekly' && (
+          <div className="toolbar" role="group" aria-label="曜日">
+            {WEEKDAYS_JA.map((name, d) => (
+              <Check
+                key={name}
+                label={name}
+                checked={weekdays.includes(d)}
+                onChange={(checked) => setWeekdays(checked ? [...weekdays, d] : weekdays.filter((w) => w !== d))}
+              />
+            ))}
+          </div>
+        )}
+        {frequency === 'monthly' && toNumber(day) > 28 && (
+          <p className="hint">その日がない月（2月の30日など）は実行しません。</p>
+        )}
+        {result.ok ? (
+          <div className="toolbar">
+            <code className="mono" aria-label="組み立てた式">{result.expression}</code>
+            <button type="button" className="btn btn-primary" onClick={() => onUse(result.expression)}>この式を入れる</button>
+          </div>
+        ) : (
+          <ErrorText message={result.error} />
+        )}
+      </div>
     </details>
   );
 }

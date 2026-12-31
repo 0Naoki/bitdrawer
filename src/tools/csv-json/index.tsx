@@ -22,9 +22,10 @@ import { Segmented } from '../../components/Segmented';
 import { ToolShell } from '../../components/ToolShell';
 import { downloadText, type TextEncodingName } from '../../lib/file';
 import { TextOutputPreview } from '../../components/FormattedOutput';
-import { ErrorBox } from '../../components/ErrorMessage';
+import { FileLoadStatus } from '../../components/FileLoadStatus';
 import type { Delimiter, Direction } from './csvFormat';
 import { OpenInToolButton } from '../../components/OpenInToolButton';
+import { InputActions } from '../../components/InputActions';
 import { useCsvJson } from './useCsvJson';
 
 const DELIMITERS: { value: Delimiter; label: string }[] = [
@@ -92,19 +93,16 @@ export default function CsvJson() {
             e.target.value = '';
           }}
         />
-        <button
-          type="button"
-          className="btn btn-ghost"
-          onClick={() => {
+        <InputActions
+          onSample={() => {
             setDirection('csv2json');
             replaceInput(SAMPLE_CSV);
           }}
-        >
-          サンプル
-        </button>
+          onClear={() => replaceInput('')}
+        />
       </div>
 
-      {fileLoader.error && <ErrorBox alert message={fileLoader.error} />}
+      <FileLoadStatus loading={fileLoader.loading} error={fileLoader.error} />
       <div className="option-row">
         <label>
           区切り文字
@@ -165,18 +163,14 @@ export default function CsvJson() {
 
       <CalculationStatus {...calculation} />
       <div className="split">
-        <Pane
+        <LargeTextInput limit={MAX_CALCULATION_INPUT}
           title={direction === 'csv2json' ? 'CSV' : 'JSON'}
-          actions={<button type="button" className="link-btn" onClick={() => replaceInput('')}>クリア</button>}
-        >
-          <LargeTextInput limit={MAX_CALCULATION_INPUT}
-            label={`入力（${direction === 'csv2json' ? 'CSV' : 'JSON'}）`}
-            value={input}
-            onChange={editInput}
-            preserveLineEndings
-            resetKey={inputRevision}
-          />
-        </Pane>
+          label={`入力（${direction === 'csv2json' ? 'CSV' : 'JSON'}）`}
+          value={input}
+          onChange={editInput}
+          preserveLineEndings
+          resetKey={inputRevision}
+        />
         <Pane
           title={
             <span>

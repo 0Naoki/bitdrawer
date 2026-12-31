@@ -15,7 +15,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { TOOLS, settleRendering } from './app';
+import { TOOLS, sampleButton, settleRendering } from './app';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
@@ -53,7 +53,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await settle(page);
         expect(await violations(page), '最初の表示').toEqual([]);
 
-        const sample = page.getByRole('button', { name: 'サンプル', exact: true });
+        const sample = sampleButton(page);
         if ((await sample.count()) === 0) return;
         await sample.first().click();
         await settle(page);

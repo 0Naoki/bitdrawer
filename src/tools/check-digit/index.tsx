@@ -9,6 +9,7 @@ import { Notice } from '../../components/Notice';
 import { Pane } from '../../components/Pane';
 import { Segmented } from '../../components/Segmented';
 import { ToolShell } from '../../components/ToolShell';
+import { InputActions } from '../../components/InputActions';
 import { usePreference } from '../../hooks/usePreference';
 import { attempt } from '../../lib/errors';
 import { formatNumber } from '../../lib/number';
@@ -25,15 +26,13 @@ export default function CheckDigitTool() {
     <ToolShell description="末尾のチェックディジットを検証します。入力はブラウザ内で処理し、保存しません。">
       <div className="toolbar">
         <Segmented label="検証方式" value={method} onChange={setMethod} options={METHODS} />
-        <button type="button" className="btn btn-ghost" onClick={() => setInput(SAMPLES[method])}>サンプル</button>
-        <button type="button" className="btn btn-ghost" onClick={() => setInput('')}>クリア</button>
+        <InputActions onSample={() => setInput(SAMPLES[method])} onClear={() => setInput('')} />
       </div>
       <p className="hint">{METHOD_HELP[method]}</p>
       <Pane title="検証する番号（末尾のチェックディジットを含む）">
         <input
           aria-label="検証する番号"
           className="input mono"
-          spellCheck={false}
           autoComplete="off"
           value={input}
           onChange={(event) => setInput(event.target.value)}

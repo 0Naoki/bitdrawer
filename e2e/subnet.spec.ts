@@ -298,7 +298,7 @@ test('サブネット：長い不正行はエラーの表示量も制限する',
 
 test('サブネット：重複チェックの警告は先頭20件だけ表示し、残りの件数を伝える', async ({ page }) => {
   await page.goto('./#/subnet');
-  await page.getByRole('group', { name: '機能' }).getByRole('button', { name: '重複チェック' }).click();
+  await selectTab(page, '重複チェック');
   /** ネットワークアドレスでない CIDR（警告が出る）を300行（上限の20件を超えれば足りる。多いと入力に時間がかかる） */
   const lines = Array.from({ length: 300 }, (_, i) => `10.${i >> 8}.${i & 255}.1/24`).join('\n');
   await page.getByLabel('CIDR の一覧（1行に1つ。後ろに名前を書けます）').fill(lines);

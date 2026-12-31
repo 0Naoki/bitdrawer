@@ -6,6 +6,7 @@
  */
 import { expect, test } from './fixtures';
 import { CROSS_BROWSER } from './tags';
+import { settleRendering } from './app';
 
 test('コピー：権限などで失敗したことを知らせ、再試行できる', CROSS_BROWSER, async ({ page }) => {
   await page.addInitScript(() => {
@@ -58,10 +59,8 @@ test('コピー：古い書き込みの完了を新しい出力に表示しな�
   await row.getByRole('button', { name: 'コピー', exact: true }).click();
   await input.fill('1700000001');
   await expect(row).toContainText('2023-11-14T22:13:21.000Z');
-  await page.evaluate(async () => {
-    (window as unknown as { finishCopy: () => void }).finishCopy();
-    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-  });
+  await page.evaluate(() => (window as unknown as { finishCopy: () => void }).finishCopy());
+  await settleRendering(page);
   expect(await row.getByRole('button').textContent()).toBe('コピー');
   expect(await page.evaluate(() => (window as unknown as { copiedText: string }).copiedText)).toBe('2023-11-14T22:13:20.000Z');
 });

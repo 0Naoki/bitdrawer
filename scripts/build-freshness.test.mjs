@@ -35,7 +35,7 @@ test('単体テスト・静的検査・データ・文書・スクリプトだ�
   const { root, write } = temporaryDirectory(t);
   write('dist/index.html', 'built');
   utimesSync(join(root, 'dist/index.html'), 3000, 3000);
-  for (const path of ['src/app.test.ts', 'src/rules.testing.ts', 'src/time.fixtures.ts', 'src/example/fixtures.ts', 'docs/TESTING.md', 'scripts/measure-large-inputs.mjs']) {
+  for (const path of ['src/app.test.ts', 'src/rules.testing.ts', 'src/time.fixtures.ts', 'docs/TESTING.md', 'scripts/measure-large-inputs.mjs']) {
     write(path, 'test');
     utimesSync(join(root, path), 4000, 4000);
   }

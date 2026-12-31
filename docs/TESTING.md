@@ -30,7 +30,7 @@ CIは `check` の後にE2Eを実行し、ビルドを重複させません。
 
 単体テストはVitest、E2EはPlaywrightを使います。E2Eは本番ビルドを、GitHub Pagesと同じくサブパス（`/bitdrawer/`）の配下で配信し、CSPを含めて検査します。公開先とはパスが同じで、オリジンだけが異なります。コントラストの検査も単体テストに含まれます。
 
-パーサー（cron・サブネット・CSV・JWT）には、個別の入力の期待値を並べるテストに加えて、fast-check で入力を生成し、どの入力でも成り立つ性質（読み直すと元に戻る、範囲をすき間なく覆う、読めない入力は文言付きの Error で拒否する など）を確かめるプロパティテスト（各ツールの `property.test.ts`）があります。入力は実行のたびに変わります。失敗したときは、表示された `seed` と `path` を `fc.assert` の第2引数（`{ seed, path }`）に足すと、同じ入力で再現できます。見つかった入力は、個別のテスト（`logic.test.ts` など）にも足してください。
+パーサー（cron・サブネット・CSV・JWT）には、個別の入力の期待値を並べるテストに加えて、fast-check で入力を生成し、どの入力でも成り立つ性質（読み直すと元に戻る、範囲をすき間なく覆う、読めない入力は文言付きの Error で拒否する など）を確かめるプロパティテスト（各ツールの `property.test.ts`）があります。テキスト差分と MD5 の分割計算でも、`logic.test.ts` などの中で fast-check を使います。入力は実行のたびに変わります。失敗したときは、表示された `seed` と `path` を `fc.assert` の第2引数（`{ seed, path }`）に足すと、同じ入力で再現できます。見つかった入力は、個別のテスト（`logic.test.ts` など）にも足してください。
 
 アクセシビリティは `e2e/a11y.spec.ts` で、axe-core（`@axe-core/playwright`）を使い、全ツールの最初の表示と「サンプル」の結果の表示を、ライト・ダークの両方で WCAG 2.1 の A・AA の規則で検査します。axe は表示している要素だけを検査するため、タブの切り替えの先や操作の後にだけ出る表示は対象外です。読み上げの順序や、読み上げソフトでの実際の聞こえ方も自動では確かめられません。
 
@@ -59,10 +59,11 @@ npm run e2e:run -- e2e/storage.spec.ts --project=webkit --workers=2
 | `src/styles.classes.test.ts` | CSS のクラスが、使う画面の範囲に合ったファイルにあること（ツール別の CSS のクラスをほかの画面で使わない。部品の層の CSS に1つの画面だけのクラスを置かない。ツール別の CSS のファイル名がツールのフォルダ名と同じ。どの画面・部品も使わないクラスを残さない）。`src/styles/` のどのファイルも入口（`src/styles.css`）で1回だけ、見出しの番号に合った層（`layer(...)`）に入れて読み込むこと（読み込み忘れたファイルの規則は本番でまったく効かず、層に入れない規則はどの層よりも優先されるため）。クラスと画面の対応の読み方は `src/cssClasses.testing.ts` | クラスを、使う画面の範囲に合った CSS に移す（例外は、理由を書いてテストの `ALLOWED` に足す）。読み込みは `src/styles.css` の該当する層に足す |
 | `src/scripts.test.ts` | スクリプト（`scripts/*.mjs`）の構文・import・ファイルのパスを確認する。Nodeテスト内の一時ファイルのパスは、実在するソースとして検査しない | スクリプトの import・パスを直す |
 | `src/documentLimits.test.ts` | [USAGE.md](USAGE.md) の上限・表示量・打ち切りが実装の定数と一致し、クラウドの参照元と確認日が載っていること | USAGE の制約を、実装の定数と照合して直す |
-| `src/styles.contrast.test.ts` | 色の変数（`src/styles/theme.css`・`theme-status.css`）の主な「文字と背景」の組み合わせが、ライト・ダークとも 4.5:1 以上であること。色を変数で書いていること | 色の変数を直す。新しい組み合わせはテストの `PAIRS` に足す |
+| `src/styles.contrast.test.ts` | 色の変数（`src/styles/theme.css`・`theme-status.css`）の主な「文字と背景」の組み合わせが、ライト・ダークとも 4.5:1 以上であること。入力欄の枠線とフォーカスの枠が、背景と 3:1 以上であること。色を変数で書いていること | 色の変数を直す。新しい組み合わせはテストの `PAIRS`（線は `NON_TEXT_PAIRS`）に足す |
+| `src/styles.scale.test.ts` | 文字の大きさと角の丸みを、`src/styles/theme.css` の段階の変数だけで書いていること | 段階の変数に直す（役割は [ARCHITECTURE.md の「文字の大きさと角の丸み」](ARCHITECTURE.md#文字の大きさと角の丸み)） |
 | `src/csp.test.ts` | CSP の指定の一覧が、期待した値と完全に一致すること（許可を足すと失敗する） | `csp.config.ts` を直す。緩めるときは理由を書き、期待値も直す |
 | `src/registry.test.ts` | ツールの一覧（`src/toolCatalog.ts`）と `src/tools/` のフォルダ・不具合報告のテンプレートが対応し、ツール ID が保存キーと重ならないこと | ツールの一覧・フォルダ・テンプレートをそろえる |
-| `src/indexHtml.test.ts` | `index.html` の公開先の指定（canonical・OGP）が、[SECURITY.md](../SECURITY.md) の「正式な公開先」と一致し、説明のツールの数が一覧と一致すること | `index.html` を直す |
+| `src/indexHtml.test.ts` | `index.html` の公開先の指定（canonical・OGP）が、[SECURITY.md](../SECURITY.md) の「正式な公開先」と一致し、説明のツールの数が一覧と一致すること。入力欄のスペルチェックをアプリ全体で止め、マニフェストとホーム画面用アイコンを相対 URL で読み込むこと | `index.html` を直す |
 | `src/buildInfo.test.ts` | 画面の版に `package.json` の version とビルドしたコミットを埋め込み、不具合報告のテンプレートに版の欄があること | `vite.config.ts` の版の埋め込みか、テンプレートを直す |
 | `src/startScript.test.ts` | 起動スクリプト（`start.ps1`）が、`package.json`・`.nvmrc`・CI・文書と同じ Node の版と準備のコマンドを使うこと（Windows でしか動かないため、実行せずに確かめる） | `start.ps1` か、食い違った側を直す |
 
@@ -151,6 +152,8 @@ IDは説明文を変えても維持してください。テストを移すとき
 | ナビゲーション <!-- regression:R004 --> | `e2e/navigation.spec.ts` |
 | スマートフォンのメニュー <!-- regression:R005 --> | `e2e/mobile-navigation.spec.ts` |
 | アクセシビリティ（WCAG 2.1 AA）<!-- regression:R059 --> | `e2e/a11y.spec.ts` |
+| 画面の配置（欄の上端・見出しの操作の位置・サイドバー・スマートフォンの表） <!-- regression:R063 --> | `e2e/layout.spec.ts` |
+| 操作する部品と文字の大きさ（押せる範囲・入力欄の文字・文字の段階・フォーカスの枠） <!-- regression:R064 --> | `e2e/layout.spec.ts` |
 
 ### 保存
 
@@ -185,7 +188,7 @@ IDは説明文を変えても維持してください。テストを移すとき
 | Base64 <!-- regression:R021 --> | `src/tools/base64/conversion.test.ts`・`src/tools/base64/presentation.test.ts`・`e2e/base64.spec.ts` |
 | 正規表現 <!-- regression:R022 --> | `e2e/regex.spec.ts`・`src/tools/regex/logic.test.ts` |
 | ハッシュ <!-- regression:R023 --> | `e2e/hash.spec.ts` |
-| JWT <!-- regression:R024 --> | `e2e/jwt.spec.ts`・`e2e/cert.spec.ts`・`src/tools/jwt-decoder/verify.test.ts` |
+| JWT <!-- regression:R024 --> | `e2e/jwt.spec.ts`・`src/tools/jwt-decoder/verify.test.ts` |
 | 証明書 <!-- regression:R025 --> | `e2e/cert.spec.ts`・`src/tools/cert/logic.test.ts`・`src/tools/cert/extensions.test.ts` |
 | JSON整形・和暦・テキスト差分 <!-- regression:R026 --> | `e2e/tools.spec.ts` |
 | 独自休日の診断 <!-- regression:R027 --> | `src/tools/business-days/logic.test.ts` |
@@ -201,6 +204,8 @@ IDは説明文を変えても維持してください。テストを移すとき
 | サブネット <!-- regression:R037 --> | `e2e/subnet.spec.ts`・`src/tools/subnet/ipv4.test.ts`・`src/tools/subnet/ipv6.test.ts` |
 
 純粋関数の境界値・大きな整数や小数の表記・日時の夏時間・パーサーの上限などは `src/**/*.test.ts` で検査します。ユニットテストの環境分離は、ストレージやモジュールの状態を他のテストへ漏らさないため維持します。
+
+処理時間の上限を確かめるテストは、1回の経過時間では判定せず、`src/timing.testing.ts` の `fastestMs`（最大3回計った最も短い時間）を使います。並行して動くほかのテストや PC の負荷で、1回の値は数倍に延びるためです。
 
 Workerの実行管理は `src/lib/worker/runWorker.test.ts` でも、待機中・実行中の中断、成功・打ち切り後の遅い応答、転送失敗と、失敗の文言を検査します。画面と実Workerの組み合わせは既存の計算・正規表現E2Eで確認します。
 

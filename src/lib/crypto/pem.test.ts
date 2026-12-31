@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fastestMs } from '../../timing.testing';
 import { bytesToBase64 } from '../bytes';
 import { INVALID_BASE64_PADDING, VALID_BASE64_PADDING } from '../bytes.fixtures';
 import { PEM_UNMATCHED, pemBodyToBytes, readPemBlocks } from './pem';
@@ -65,8 +66,8 @@ describe('readPemBlocks', () => {
 
   it('閉じていない BEGIN が多い大きな入力でも、すぐにエラーを返す（画面を固めない）', () => {
     const many = '-----BEGIN CERTIFICATE-----\n'.repeat(20000) + 'A'.repeat(200000);
-    const start = performance.now();
-    expect(() => readPemBlocks(many, ANY)).toThrow(PEM_UNMATCHED);
-    expect(performance.now() - start).toBeLessThan(200);
+    expect(fastestMs(() => {
+      expect(() => readPemBlocks(many, ANY)).toThrow(PEM_UNMATCHED);
+    }, 200)).toBeLessThan(200);
   });
 });

@@ -20,7 +20,7 @@ test('正規表現：上限超過を転送前に検出し、置換結果のコ�
   await captureClipboard(page);
   await page.goto('./#/regex');
   await pasteLargeInput(page, '置換文字列', 'x'.repeat(100_001));
-  await expect(page.getByRole('alert')).toHaveText('置換文字列は10万単位までです');
+  await expect(page.locator('.error-box')).toHaveText('置換文字列は10万単位までです');
   expect(await page.locator('html').getAttribute('data-regex-request')).toBeNull();
   await page.getByRole('button', { name: 'クリア', exact: true }).click();
   await page.getByRole('textbox', { name: '正規表現', exact: true }).fill('^.+$');
@@ -93,7 +93,7 @@ test('正規表現：空のマッチ・構文エラー・入力中のHTMLを安�
   await expect(page.getByRole('status')).toHaveText('2件のマッチ');
   await expect(page.locator('.regex-empty')).toHaveCount(2);
   await page.getByRole('textbox', { name: '正規表現', exact: true }).fill('[');
-  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.locator('.error-box')).toBeVisible();
   await page.getByRole('textbox', { name: '正規表現', exact: true }).fill('.+');
   await page.getByRole('textbox', { name: 'テスト文字列', exact: true }).fill('<img src="https://outside.test/x">');
   await expect(page.locator('.regex-hit')).toHaveText(['<img src="https://outside.test/x">']);
@@ -105,7 +105,7 @@ test('正規表現：重い計算を中断し、その後も検索を続けら�
   await page.addInitScript(() => {
     const NativeWorker = window.Worker;
     window.Worker = class extends NativeWorker {
-      postMessage(message: unknown): void {
+      override postMessage(message: unknown): void {
         const input = message as { pattern?: string; text?: string };
         /**
          * 同じ式でもエンジンによって早期に計算を終えるため、応答のない計算を模擬する。
@@ -124,7 +124,7 @@ test('正規表現：重い計算を中断し、その後も検索を続けら�
   await page.getByRole('textbox', { name: 'テスト文字列', exact: true }).fill('a'.repeat(100) + '!');
   await page.waitForFunction(() => (window as Window & { regexHeld?: boolean }).regexHeld);
   await page.clock.fastForward(2000);
-  await expect(page.getByRole('alert')).toContainText('計算を2秒で打ち切りました');
+  await expect(page.locator('.error-box')).toContainText('計算を2秒で打ち切りました');
   await page.getByRole('textbox', { name: '正規表現', exact: true }).fill('!');
   await expect(page.getByRole('status')).toHaveText('1件のマッチ');
   await expect(page.locator('.regex-hit')).toHaveText(['!']);
@@ -139,7 +139,7 @@ test('正規表現：計算途中の式を変更すると古い結果を破棄�
   await page.getByRole('textbox', { name: '正規表現', exact: true }).fill('!');
   await expect(page.getByRole('status')).toHaveText('1件のマッチ');
   await page.clock.fastForward(2300);
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.locator('.error-box')).toHaveCount(0);
   await expect(page.getByRole('status')).toHaveText('1件のマッチ');
 });
 
