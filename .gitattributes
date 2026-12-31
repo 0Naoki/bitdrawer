@@ -6,7 +6,7 @@
 *.ts      text eol=lf
 *.tsx     text eol=lf
 *.mjs     text eol=lf
-*.js      text eol=lf
+*.mts     text eol=lf
 *.json    text eol=lf
 *.css     text eol=lf diff=css
 *.html    text eol=lf diff=html
@@ -14,6 +14,7 @@
 *.yml     text eol=lf
 *.yaml    text eol=lf
 *.svg     text eol=lf
+*.webmanifest text eol=lf
 
 # Windows PowerShell 用のスクリプトは CRLF にする（start.ps1。BOM 付きで保存することは src/startScript.test.ts で検査）
 *.ps1     text eol=crlf

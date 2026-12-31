@@ -39,7 +39,8 @@ jobs:
   analyze:
     needs: visibility
     # private のときだけスキップする。取得失敗時はジョブを失敗させ、成功扱いのスキップにしない。
-    if: always() && (needs.visibility.result != 'success' || needs.visibility.outputs.private != 'true')
+    # 手動で取り消したときは動かさない（always() は取り消しの後も動く）。
+    if: ${{ !cancelled() && (needs.visibility.result != 'success' || needs.visibility.outputs.private != 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
