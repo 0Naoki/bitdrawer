@@ -71,7 +71,7 @@ updates:
           - '@vitejs/plugin-react'
           - vitest
           - rolldown
-      # 上のどちらにも入らない依存の minor/patch をまとめる（typescript・@playwright/test・react-router-dom など）
+      # 上のどちらにも入らない依存の minor/patch をまとめる（typescript・@playwright/test・react-router など）
       npm-minor-patch:
         update-types: [minor, patch]
 

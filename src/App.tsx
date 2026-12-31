@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router';
 import { CommandPalette } from './components/CommandPalette';
 import { LiveRegion } from './components/LiveAnnouncer';
 import { usePreference } from './hooks/usePreference';

@@ -1,4 +1,4 @@
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router';
 import { PrivacySettings } from './PrivacySettings';
 import { Segmented } from '../components/Segmented';
 import { toolsByCategory, type ToolDef } from '../registry';

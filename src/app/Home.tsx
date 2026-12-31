@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { toolsByCategory, type ToolDef } from '../registry';
 import { SEARCH_SHORTCUT } from './platform';
 

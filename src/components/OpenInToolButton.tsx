@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { handOff } from '../lib/handoff';
 import { formatNumber } from '../lib/number';
 import { toolCatalog, type ToolId } from '../toolCatalog';

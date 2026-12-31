@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router';
 import { isImeComposing } from '../lib/keyboard';
 import { SIDEBAR_SHOWN_QUERY } from './breakpoints';
 
